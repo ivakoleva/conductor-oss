@@ -20,6 +20,7 @@ import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonDeserializer;
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.JsonSerializer;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -122,12 +123,14 @@ public class JsonProtoModule extends SimpleModule {
             JsonNode value = root.get(JSON_VALUE);
 
             if (type == null || !type.isTextual()) {
-                ctxt.reportMappingException(
+                throw JsonMappingException.from(
+                        ctxt.getParser(),
                         "invalid '@type' field when deserializing ProtoBuf Any object");
             }
 
             if (value == null || !value.isTextual()) {
-                ctxt.reportMappingException(
+                throw JsonMappingException.from(
+                        ctxt.getParser(),
                         "invalid '@value' field when deserializing ProtoBuf Any object");
             }
 

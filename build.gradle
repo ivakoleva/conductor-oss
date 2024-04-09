@@ -8,7 +8,7 @@ buildscript {
         }
     }
     dependencies {
-        classpath 'org.springframework.boot:spring-boot-gradle-plugin:3.2.1'
+        classpath 'org.springframework.boot:spring-boot-gradle-plugin:3.2.4'
         classpath 'com.diffplug.spotless:spotless-plugin-gradle:6.+'
     }
 }
@@ -64,6 +64,13 @@ allprojects {
         exclude group: 'ch.qos.logback', module: 'logback-core'
         exclude group: 'org.apache.logging.log4j', module: 'log4j-to-slf4j'
         exclude group: 'org.slf4j', module: 'slf4j-log4j12'
+
+        resolutionStrategy {
+            force "org.codehaus.jettison:jettison:${revJettison}"
+
+            // INTEL-52577 CVE-2023-42503
+            force "org.apache.commons:commons-compress:${revCommonsCompress}"
+        }
     }
 
     repositories {
@@ -111,16 +118,248 @@ allprojects {
         implementation('org.apache.logging.log4j:log4j-slf4j-impl')
         implementation('org.apache.logging.log4j:log4j-jul')
         implementation('org.apache.logging.log4j:log4j-web')
-        annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
 
+        implementation('com.google.guava:guava') {
+            version {
+                // this is the preferred version this library will use
+                prefer '32.0.0-jre'
+                // the strict bounds, effectively allowing any 32.x version between 32.0.0 and 32.1.1
+                strictly '[32.0.0-jre,32.1.2-jre)'
+            }
+        }
+        implementation('com.fasterxml.jackson.core:jackson-core') {
+            version {
+                // this is the preferred version this library will use
+                prefer '2.17.0'
+                // the strict bounds, effectively allowing any 2.17.0 or higher
+                strictly '[2.17.0,2.17.0+]'
+            }
+        }
+        implementation('com.fasterxml.jackson.core:jackson-databind') {
+            version {
+                // this is the preferred version this library will use
+                prefer '2.17.0'
+                // the strict bounds, effectively allowing any 2.17.0 or higher
+                strictly '[2.17.0,2.17.0+]'
+            }
+        }
+        implementation('com.fasterxml.jackson.dataformat:jackson-dataformat-yaml') {
+            version {
+                // this is the preferred version this library will use
+                prefer '2.17.0'
+                // the strict bounds, effectively allowing any 2.17.0 or higher
+                strictly '[2.17.0,2.17.0+]'
+            }
+        }
+        implementation('com.fasterxml.jackson.core:jackson-annotations') {
+            version {
+                // this is the preferred version this library will use
+                prefer '2.17.0'
+                // the strict bounds, effectively allowing any 2.17.0 or higher
+                strictly '[2.17.0,2.17.0+]'
+            }
+        }
+        implementation('com.fasterxml.jackson.dataformat:jackson-dataformat-smile') {
+            version {
+                // this is the preferred version this library will use
+                prefer '2.17.0'
+                // the strict bounds, effectively allowing any 2.17.0 or higher
+                strictly '[2.17.0,2.17.0+]'
+            }
+        }
+        implementation('com.fasterxml.jackson.dataformat:jackson-dataformat-cbor') {
+            version {
+                // this is the preferred version this library will use
+                prefer '2.17.0'
+                // the strict bounds, effectively allowing any 2.17.0 or higher
+                strictly '[2.17.0,2.17.0+]'
+            }
+        }
+        implementation('com.fasterxml.jackson.datatype:jackson-datatype-jdk8') {
+            version {
+                // this is the preferred version this library will use
+                prefer '2.17.0'
+                // the strict bounds, effectively allowing any 2.17.0 or higher
+                strictly '[2.17.0,2.17.0+]'
+            }
+        }
+        implementation('com.fasterxml.jackson.datatype:jackson-datatype-joda') {
+            version {
+                // this is the preferred version this library will use
+                prefer '2.17.0'
+                // the strict bounds, effectively allowing any 2.17.0 or higher
+                strictly '[2.17.0,2.17.0+]'
+            }
+        }
+        implementation('com.fasterxml.jackson.datatype:jackson-datatype-jsr310') {
+            version {
+                // this is the preferred version this library will use
+                prefer '2.17.0'
+                // the strict bounds, effectively allowing any 2.17.0 or higher
+                strictly '[2.17.0,2.17.0+]'
+            }
+        }
+        implementation('com.fasterxml.jackson.jaxrs:jackson-jaxrs-json-provider') {
+            version {
+                // this is the preferred version this library will use
+                prefer '2.17.0'
+                // the strict bounds, effectively allowing any 2.17.0 or higher
+                strictly '[2.17.0,2.17.0+]'
+            }
+        }
+        implementation('com.fasterxml.jackson.module:jackson-module-afterburner') {
+            version {
+                // this is the preferred version this library will use
+                prefer '2.17.0'
+                // the strict bounds, effectively allowing any 2.17.0 or higher
+                strictly '[2.17.0,2.17.0+]'
+            }
+        }
         implementation('com.jayway.jsonpath:json-path') {
             version {
                 prefer "${revJsonPath}"
                 strictly "[${revJsonPath}]"
             }
         }
+        implementation('com.google.protobuf:protobuf-java') {
+            version {
+                prefer "${revProtoBuf}"
+                strictly "[${revProtoBuf}]"
+            }
+        }
+        implementation('org.postgresql:postgresql') {
+            version {
+                // this is the preferred version this library will use
+                prefer '42.7.2'
+                // the strict bounds, effectively allowing any 2.15.3 or higher
+                strictly '[42.7.2,42.7.2+]'
+            }
+        }
+        implementation('com.rabbitmq:amqp-client') {
+            version {
+                // this is the preferred version this library will use
+                prefer '5.18.0'
+                // the strict bounds, effectively allowing any 2.15.3 or higher
+                strictly '[5.18.0,5.18.0+]'
+            }
+        }
+        implementation('org.xerial.snappy:snappy-java') {
+            version {
+                // this is the preferred version this library will use
+                prefer '1.1.10.4'
+                // the strict bounds, effectively allowing any 2.15.3 or higher
+                strictly '[1.1.10.4,1.1.10.4+]'
+            }
+        }
+        implementation('io.netty:netty-codec-http2') {
+            version {
+                // this is the preferred version this library will use
+                prefer '4.1.108.Final'
+                // the strict bounds, effectively allowing any 2.15.3 or higher
+                strictly '[4.1.108.Final,4.1.108.Final+]'
+            }
+        }
+        implementation('io.netty:netty-common') {
+            version {
+                // this is the preferred version this library will use
+                prefer '4.1.108.Final'
+                // the strict bounds, effectively allowing any 2.15.3 or higher
+                strictly '[4.1.108.Final]'
+            }
+        }
+        implementation('io.netty:netty-buffer') {
+            version {
+                // this is the preferred version this library will use
+                prefer '4.1.108.Final'
+                // the strict bounds, effectively allowing any 2.15.3 or higher
+                strictly '[4.1.108.Final]'
+            }
+        }
+        implementation('io.netty:netty-transport') {
+            version {
+                // this is the preferred version this library will use
+                prefer '4.1.108.Final'
+                // the strict bounds, effectively allowing any 2.15.3 or higher
+                strictly '[4.1.108.Final]'
+            }
+        }
+        implementation('io.netty:netty-codec') {
+            version {
+                // this is the preferred version this library will use
+                prefer '4.1.108.Final'
+                // the strict bounds, effectively allowing any 2.15.3 or higher
+                strictly '[4.1.108.Final]'
+            }
+        }
+        implementation('io.netty:netty-handler') {
+            version {
+                // this is the preferred version this library will use
+                prefer '4.1.108.Final'
+                // the strict bounds, effectively allowing any 2.15.3 or higher
+                strictly '[4.1.108.Final]'
+            }
+        }
+        implementation('io.netty:netty-codec-http') {
+            version {
+                // this is the preferred version this library will use
+                prefer '4.1.108.Final'
+                // the strict bounds, effectively allowing any 2.15.3 or higher
+                strictly '[4.1.108.Final]'
+            }
+        }
+        implementation('io.netty:netty-transport-native-unix-common') {
+            version {
+                // this is the preferred version this library will use
+                prefer '4.1.108.Final'
+                // the strict bounds, effectively allowing any 2.15.3 or higher
+                strictly '[4.1.108.Final]'
+            }
+        }
+        implementation('io.netty:netty-resolver') {
+            version {
+                // this is the preferred version this library will use
+                prefer '4.1.108.Final'
+                // the strict bounds, effectively allowing any 2.15.3 or higher
+                strictly '[4.1.108.Final]'
+            }
+        }
+        implementation('io.netty:netty-transport-classes-epoll') {
+            version {
+                // this is the preferred version this library will use
+                prefer '4.1.108.Final'
+                // the strict bounds, effectively allowing any 2.15.3 or higher
+                strictly '[4.1.108.Final]'
+            }
+        }
+        implementation('io.netty:netty-handler-proxy') {
+            version {
+                // this is the preferred version this library will use
+                prefer '4.1.108.Final'
+                // the strict bounds, effectively allowing any 2.15.3 or higher
+                strictly '[4.1.108.Final]'
+            }
+        }
+        implementation('io.netty:netty-codec-socks') {
+            version {
+                // this is the preferred version this library will use
+                prefer '4.1.108.Final'
+                // the strict bounds, effectively allowing any 2.15.3 or higher
+                strictly '[4.1.108.Final]'
+            }
+        }
+        implementation('io.netty:netty-resolver-dns') {
+            version {
+                // this is the preferred version this library will use
+                prefer '4.1.108.Final'
+                // the strict bounds, effectively allowing any 2.15.3 or higher
+                strictly '[4.1.108.Final]'
+            }
+        }
+        annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
 
-        testImplementation('org.springframework.boot:spring-boot-starter-test')
+        testImplementation('org.springframework.boot:spring-boot-starter-test') {
+            exclude group: 'com.jayway.jsonpath:json-path', module: 'json-path'
+        }
         testImplementation('org.springframework.boot:spring-boot-starter-log4j2')
         testImplementation 'junit:junit'
         testImplementation "org.junit.vintage:junit-vintage-engine"
