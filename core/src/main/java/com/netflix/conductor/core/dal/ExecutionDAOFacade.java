@@ -37,6 +37,7 @@ import com.netflix.conductor.common.run.Workflow;
 import com.netflix.conductor.common.run.WorkflowSummary;
 import com.netflix.conductor.common.utils.ExternalPayloadStorage;
 import com.netflix.conductor.core.config.ConductorProperties;
+import com.netflix.conductor.core.domain.WorkflowExecutionLog;
 import com.netflix.conductor.core.events.queue.Message;
 import com.netflix.conductor.core.exception.NotFoundException;
 import com.netflix.conductor.core.exception.TerminateWorkflowException;
@@ -48,6 +49,7 @@ import com.netflix.conductor.metrics.Monitors;
 import com.netflix.conductor.model.TaskModel;
 import com.netflix.conductor.model.WorkflowModel;
 
+import com.aw.dpa.common.aws.v2.sqs.service.SimpleQueueService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
@@ -79,6 +81,9 @@ public class ExecutionDAOFacade {
 
     private final ScheduledThreadPoolExecutor scheduledThreadPoolExecutor;
 
+    private final SimpleQueueService simpleQueueService;
+    private final String indexSqsQueueUrl;
+
     public ExecutionDAOFacade(
             ExecutionDAO executionDAO,
             QueueDAO queueDAO,
@@ -88,7 +93,8 @@ public class ExecutionDAOFacade {
             PollDataDAO pollDataDAO,
             ObjectMapper objectMapper,
             ConductorProperties properties,
-            ExternalPayloadStorageUtils externalPayloadStorageUtils) {
+            ExternalPayloadStorageUtils externalPayloadStorageUtils,
+            SimpleQueueService simpleQueueService) {
         this.executionDAO = executionDAO;
         this.queueDAO = queueDAO;
         this.indexDAO = indexDAO;
@@ -109,6 +115,9 @@ public class ExecutionDAOFacade {
                             Monitors.recordDiscardedIndexingCount("delayQueue");
                         });
         this.scheduledThreadPoolExecutor.setRemoveOnCancelPolicy(true);
+
+        this.simpleQueueService = simpleQueueService;
+        this.indexSqsQueueUrl = properties.getIndexSqsQueueUrl();
     }
 
     @PreDestroy
@@ -291,6 +300,10 @@ public class ExecutionDAOFacade {
         }
         externalizeWorkflowData(workflowModel);
         executionDAO.updateWorkflow(workflowModel);
+
+        sendWorkflowExecutionLogToSqs(
+                new WorkflowExecutionLog(new WorkflowSummary(workflowModel.toWorkflow())));
+
         if (properties.isAsyncIndexingEnabled()) {
             if (workflowModel.getStatus().isTerminal()
                     && workflowModel.getEndTime() - workflowModel.getCreateTime()
@@ -506,6 +519,10 @@ public class ExecutionDAOFacade {
         }
         externalizeTaskData(taskModel);
         executionDAO.updateTask(taskModel);
+
+        sendWorkflowExecutionLogToSqs(
+                new WorkflowExecutionLog(new TaskSummary(taskModel.toTask())));
+
         try {
             /*
              * Indexing a task for every update adds a lot of volume. That is ok but if async indexing
@@ -749,6 +766,24 @@ public class ExecutionDAOFacade {
                     taskModel.getTaskDefName(),
                     ExternalPayloadStorage.Operation.READ.toString(),
                     ExternalPayloadStorage.PayloadType.TASK_INPUT.toString());
+        }
+    }
+
+    private void sendWorkflowExecutionLogToSqs(final WorkflowExecutionLog workflowExecutionLog) {
+        try {
+            LOGGER.debug(
+                    "Writing workflow execution log {} to queue {}",
+                    workflowExecutionLog,
+                    indexSqsQueueUrl);
+            if (simpleQueueService != null) {
+                simpleQueueService.sendMessage(indexSqsQueueUrl, workflowExecutionLog);
+            }
+        } catch (final Exception exn) {
+            LOGGER.error(
+                    "Failed to write workflow execution log {} to queue {}.",
+                    workflowExecutionLog,
+                    indexSqsQueueUrl,
+                    exn);
         }
     }
 

@@ -1,3 +1,5 @@
+import java.text.SimpleDateFormat
+
 /*
  *  Copyright 2023 Conductor authors
  *  <p>
@@ -66,6 +68,8 @@ dependencies {
     implementation 'org.apache.logging.log4j:log4j-web'
     implementation "redis.clients:jedis:${revJedis}"
 
+    implementation 'io.sentry:sentry-log4j2:6.25.2'
+
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation ("io.orkes.queues:orkes-conductor-queues:${revOrkesQueues}") {
     	exclude group: 'com.netflix.conductor', module: 'conductor-core'
@@ -74,7 +78,22 @@ dependencies {
     implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:${revSpringDoc}"
 
 
+    implementation("com.aw.dpa:common-tomcat:${revDpaLibs}") {
+        // INTEL-47087: micrometer already included via org.springframework.boot
+        exclude group: 'io.micrometer'
+    }
+
+    implementation("com.aw.dpa:common-errors-spring:${revDpaLibs}")
+    // com.aw.dpa.common.* uses javax jaxb
+    implementation "javax.xml.bind:jaxb-api:${revJaxbApi}"
+
     runtimeOnly "org.glassfish.jaxb:jaxb-runtime:${revJAXB}"
+
+    runtimeOnly("com.netflix.conductor:conductor-workflow-event-listener:${revConductorCommunity}") {
+        // exclude externally sourced conductor libs to utilize in-house conductor libs
+        exclude group: 'com.netflix.conductor', module: 'conductor-core'
+        exclude group: 'com.netflix.conductor', module: 'conductor-common'
+    }
 
     testImplementation project(':conductor-rest')
     testImplementation project(':conductor-common')
@@ -91,6 +110,16 @@ jar {
 bootJar {
     mainClass = 'com.netflix.conductor.Conductor'
     archiveClassifier = 'boot'
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    archiveFileName = "conductor.jar"
+    manifest {
+        attributes(
+                'X-VMware-Build-Number' : System.getenv('bamboo_buildNumber') ?: "",
+                'X-VMware-Branch'       : System.getenv("bamboo_planRepository_branchName") ?: "",
+                'X-VMware-Date'         : new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ").format(new Date()),
+                'X-VMware-Version'      : dpaVersion
+        )
+    }
 }
 
 // https://docs.spring.io/spring-boot/docs/current/gradle-plugin/reference/htmlsingle/#integrating-with-actuator.build-info

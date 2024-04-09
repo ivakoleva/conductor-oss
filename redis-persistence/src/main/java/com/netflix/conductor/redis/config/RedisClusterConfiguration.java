@@ -13,14 +13,17 @@
 package com.netflix.conductor.redis.config;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.util.CollectionUtils;
 
 import com.netflix.conductor.core.config.ConductorProperties;
 import com.netflix.conductor.redis.jedis.JedisCluster;
@@ -28,7 +31,9 @@ import com.netflix.dyno.connectionpool.Host;
 import com.netflix.dyno.connectionpool.HostSupplier;
 import com.netflix.dyno.connectionpool.TokenMapSupplier;
 
+import redis.clients.jedis.DefaultJedisClientConfig;
 import redis.clients.jedis.HostAndPort;
+import redis.clients.jedis.Jedis;
 import redis.clients.jedis.Protocol;
 import redis.clients.jedis.commands.JedisCommands;
 
@@ -47,31 +52,41 @@ public class RedisClusterConfiguration extends JedisCommandsConfigurer {
             ConductorProperties conductorProperties,
             HostSupplier hostSupplier,
             TokenMapSupplier tokenMapSupplier) {
-        GenericObjectPoolConfig<?> genericObjectPoolConfig = new GenericObjectPoolConfig<>();
+        GenericObjectPoolConfig<Jedis> genericObjectPoolConfig = new GenericObjectPoolConfig<>();
         genericObjectPoolConfig.setMaxTotal(properties.getMaxConnectionsPerHost());
         Set<HostAndPort> hosts =
                 hostSupplier.getHosts().stream()
                         .map(h -> new HostAndPort(h.getHostName(), h.getPort()))
                         .collect(Collectors.toSet());
-        String password = getPassword(hostSupplier.getHosts());
+
+        final String password = getPassword(hostSupplier.getHosts()).orElse(null);
+
+        log.info(
+                "Hosts: [{}]. UseSSL: {}. Password available: {}",
+                hosts,
+                properties.isSsl(),
+                password != null);
 
         if (password != null) {
             log.info("Connecting to Redis Cluster with AUTH");
-            return new JedisCluster(
-                    new redis.clients.jedis.JedisCluster(
-                            hosts,
-                            Protocol.DEFAULT_TIMEOUT,
-                            Protocol.DEFAULT_TIMEOUT,
-                            DEFAULT_MAX_ATTEMPTS,
-                            password,
-                            genericObjectPoolConfig));
-        } else {
-            return new JedisCluster(
-                    new redis.clients.jedis.JedisCluster(hosts, genericObjectPoolConfig));
         }
+
+        final DefaultJedisClientConfig jedisClientConfig =
+                DefaultJedisClientConfig.builder()
+                        .ssl(properties.isSsl())
+                        .password(password)
+                        .connectionTimeoutMillis(Protocol.DEFAULT_TIMEOUT)
+                        .socketTimeoutMillis(Protocol.DEFAULT_TIMEOUT)
+                        .build();
+
+        return new JedisCluster(
+                new redis.clients.jedis.JedisCluster(
+                        hosts, jedisClientConfig, DEFAULT_MAX_ATTEMPTS, genericObjectPoolConfig));
     }
 
-    private String getPassword(List<Host> hosts) {
-        return hosts.isEmpty() ? null : hosts.get(0).getPassword();
+    private Optional<String> getPassword(final List<Host> hosts) {
+        return CollectionUtils.isEmpty(hosts)
+                ? Optional.empty()
+                : Optional.ofNullable(StringUtils.defaultIfBlank(hosts.get(0).getPassword(), null));
     }
 }

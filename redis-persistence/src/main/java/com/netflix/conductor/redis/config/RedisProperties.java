@@ -53,6 +53,9 @@ public class RedisProperties {
     /** Dynomite Cluster details. Format is host:port:rack separated by semicolon */
     private String hosts = null;
 
+    /** Connect to host with SSL/TLS encryption? (redis only) */
+    private boolean ssl = false;
+
     /** The prefix used to prepend workflow data in redis */
     private String workflowNamespacePrefix = null;
 
@@ -190,6 +193,14 @@ public class RedisProperties {
 
     public void setHosts(String hosts) {
         this.hosts = hosts;
+    }
+
+    public boolean isSsl() {
+        return ssl;
+    }
+
+    public void setSsl(boolean ssl) {
+        this.ssl = ssl;
     }
 
     public String getWorkflowNamespacePrefix() {

@@ -28,6 +28,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.retry.support.RetryTemplate;
 
 import com.netflix.conductor.common.utils.ExternalPayloadStorage;
@@ -50,6 +51,7 @@ import static java.util.function.Function.identity;
 
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(ConductorProperties.class)
+@Import(ExportExecutionLogsConfiguration.class)
 public class ConductorCoreConfiguration {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ConductorCoreConfiguration.class);

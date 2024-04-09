@@ -33,12 +33,25 @@ import redis.clients.jedis.StreamEntryID;
 import redis.clients.jedis.StreamGroupInfo;
 import redis.clients.jedis.StreamInfo;
 import redis.clients.jedis.StreamPendingEntry;
+import redis.clients.jedis.StreamPendingSummary;
 import redis.clients.jedis.Tuple;
 import redis.clients.jedis.commands.JedisCommands;
+import redis.clients.jedis.params.GeoAddParams;
 import redis.clients.jedis.params.GeoRadiusParam;
+import redis.clients.jedis.params.GetExParams;
+import redis.clients.jedis.params.LPosParams;
+import redis.clients.jedis.params.RestoreParams;
 import redis.clients.jedis.params.SetParams;
+import redis.clients.jedis.params.StrAlgoLCSParams;
+import redis.clients.jedis.params.XAddParams;
+import redis.clients.jedis.params.XAutoClaimParams;
+import redis.clients.jedis.params.XClaimParams;
+import redis.clients.jedis.params.XPendingParams;
+import redis.clients.jedis.params.XTrimParams;
 import redis.clients.jedis.params.ZAddParams;
 import redis.clients.jedis.params.ZIncrByParams;
+import redis.clients.jedis.resps.KeyedListElement;
+import redis.clients.jedis.resps.LCSMatchResult;
 
 public class JedisCluster implements JedisCommands {
 
@@ -61,6 +74,16 @@ public class JedisCluster implements JedisCommands {
     @Override
     public String get(String key) {
         return jedisCluster.get(key);
+    }
+
+    @Override
+    public String getDel(String key) {
+        return jedisCluster.getDel(key);
+    }
+
+    @Override
+    public String getEx(String key, GetExParams params) {
+        return jedisCluster.getEx(key, params);
     }
 
     @Override
@@ -89,12 +112,32 @@ public class JedisCluster implements JedisCommands {
     }
 
     @Override
+    public String restore(String key, long ttl, byte[] serializedValue) {
+        return null;
+    }
+
+    @Override
     public String restoreReplace(String key, int ttl, byte[] serializedValue) {
         throw new UnsupportedOperationException();
     }
 
     @Override
+    public String restoreReplace(String key, long ttl, byte[] serializedValue) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public String restore(String key, long ttl, byte[] serializedValue, RestoreParams params) {
+        return jedisCluster.restore(key, ttl, serializedValue, params);
+    }
+
+    @Override
     public Long expire(String key, int seconds) {
+        return jedisCluster.expire(key, seconds);
+    }
+
+    @Override
+    public Long expire(String key, long seconds) {
         return jedisCluster.expire(key, seconds);
     }
 
@@ -165,6 +208,11 @@ public class JedisCluster implements JedisCommands {
 
     @Override
     public String setex(String key, int seconds, String value) {
+        return jedisCluster.setex(key, seconds, value);
+    }
+
+    @Override
+    public String setex(String key, long seconds, String value) {
         return jedisCluster.setex(key, seconds, value);
     }
 
@@ -279,6 +327,21 @@ public class JedisCluster implements JedisCommands {
     }
 
     @Override
+    public String hrandfield(String key) {
+        return jedisCluster.hrandfield(key);
+    }
+
+    @Override
+    public List<String> hrandfield(String key, long count) {
+        return jedisCluster.hrandfield(key, count);
+    }
+
+    @Override
+    public Map<String, String> hrandfieldWithValues(String key, long count) {
+        return jedisCluster.hrandfieldWithValues(key, count);
+    }
+
+    @Override
     public Long rpush(String key, String... string) {
         return jedisCluster.rpush(key, string);
     }
@@ -324,8 +387,33 @@ public class JedisCluster implements JedisCommands {
     }
 
     @Override
+    public List<String> lpop(String key, int count) {
+        return jedisCluster.lpop(key, count);
+    }
+
+    @Override
+    public Long lpos(String key, String element) {
+        return jedisCluster.lpos(key, element);
+    }
+
+    @Override
+    public Long lpos(String key, String element, LPosParams params) {
+        return jedisCluster.lpos(key, element, params);
+    }
+
+    @Override
+    public List<Long> lpos(String key, String element, LPosParams params, long count) {
+        return jedisCluster.lpos(key, element, params, count);
+    }
+
+    @Override
     public String rpop(String key) {
         return jedisCluster.rpop(key);
+    }
+
+    @Override
+    public List<String> rpop(String key, int count) {
+        return jedisCluster.rpop(key, count);
     }
 
     @Override
@@ -364,6 +452,11 @@ public class JedisCluster implements JedisCommands {
     }
 
     @Override
+    public List<Boolean> smismember(String key, String... members) {
+        return jedisCluster.smismember(key, members);
+    }
+
+    @Override
     public String srandmember(String key) {
         return jedisCluster.srandmember(key);
     }
@@ -396,6 +489,11 @@ public class JedisCluster implements JedisCommands {
     @Override
     public Long zadd(String key, Map<String, Double> scoreMembers, ZAddParams params) {
         return jedisCluster.zadd(key, scoreMembers, params);
+    }
+
+    @Override
+    public Double zaddIncr(String key, double score, String member, ZAddParams params) {
+        return jedisCluster.zaddIncr(key, score, member, params);
     }
 
     @Override
@@ -444,6 +542,21 @@ public class JedisCluster implements JedisCommands {
     }
 
     @Override
+    public String zrandmember(String key) {
+        return jedisCluster.zrandmember(key);
+    }
+
+    @Override
+    public Set<String> zrandmember(String key, long count) {
+        return jedisCluster.zrandmember(key, count);
+    }
+
+    @Override
+    public Set<Tuple> zrandmemberWithScores(String key, long count) {
+        return jedisCluster.zrandmemberWithScores(key, count);
+    }
+
+    @Override
     public Long zcard(String key) {
         return jedisCluster.zcard(key);
     }
@@ -451,6 +564,11 @@ public class JedisCluster implements JedisCommands {
     @Override
     public Double zscore(String key, String member) {
         return jedisCluster.zscore(key, member);
+    }
+
+    @Override
+    public List<Double> zmscore(String key, String... members) {
+        return jedisCluster.zmscore(key, members);
     }
 
     @Override
@@ -643,7 +761,17 @@ public class JedisCluster implements JedisCommands {
     }
 
     @Override
+    public KeyedListElement blpop(double timeout, String key) {
+        return jedisCluster.blpop(timeout, key);
+    }
+
+    @Override
     public List<String> brpop(int timeout, String key) {
+        return jedisCluster.brpop(timeout, key);
+    }
+
+    @Override
+    public KeyedListElement brpop(double timeout, String key) {
         return jedisCluster.brpop(timeout, key);
     }
 
@@ -750,6 +878,12 @@ public class JedisCluster implements JedisCommands {
     @Override
     public Long geoadd(String key, Map<String, GeoCoordinate> memberCoordinateMap) {
         return jedisCluster.geoadd(key, memberCoordinateMap);
+    }
+
+    @Override
+    public Long geoadd(
+            String key, GeoAddParams params, Map<String, GeoCoordinate> memberCoordinateMap) {
+        return jedisCluster.geoadd(key, params, memberCoordinateMap);
     }
 
     @Override
@@ -861,13 +995,28 @@ public class JedisCluster implements JedisCommands {
     }
 
     @Override
+    public StreamEntryID xadd(String key, Map<String, String> hash, XAddParams params) {
+        return jedisCluster.xadd(key, hash, params);
+    }
+
+    @Override
     public Long xlen(String key) {
         return jedisCluster.xlen(key);
     }
 
     @Override
+    public List<StreamEntry> xrange(String key, StreamEntryID start, StreamEntryID end) {
+        return jedisCluster.xrange(key, start, end);
+    }
+
+    @Override
     public List<StreamEntry> xrange(String key, StreamEntryID start, StreamEntryID end, int count) {
         return jedisCluster.xrange(key, start, end, count);
+    }
+
+    @Override
+    public List<StreamEntry> xrevrange(String key, StreamEntryID end, StreamEntryID start) {
+        return jedisCluster.xrevrange(key, end, start);
     }
 
     @Override
@@ -902,6 +1051,11 @@ public class JedisCluster implements JedisCommands {
     }
 
     @Override
+    public StreamPendingSummary xpending(String key, String groupname) {
+        return jedisCluster.xpending(key, groupname);
+    }
+
+    @Override
     public List<StreamPendingEntry> xpending(
             String key,
             String groupname,
@@ -913,6 +1067,11 @@ public class JedisCluster implements JedisCommands {
     }
 
     @Override
+    public List<StreamPendingEntry> xpending(String key, String groupname, XPendingParams params) {
+        return jedisCluster.xpending(key, groupname, params);
+    }
+
+    @Override
     public long xdel(String key, StreamEntryID... ids) {
         return jedisCluster.xdel(key, ids);
     }
@@ -920,6 +1079,11 @@ public class JedisCluster implements JedisCommands {
     @Override
     public long xtrim(String key, long maxLen, boolean approximate) {
         return jedisCluster.xtrim(key, maxLen, approximate);
+    }
+
+    @Override
+    public long xtrim(String key, XTrimParams params) {
+        return 0;
     }
 
     @Override
@@ -937,6 +1101,50 @@ public class JedisCluster implements JedisCommands {
     }
 
     @Override
+    public List<StreamEntry> xclaim(
+            String key,
+            String group,
+            String consumername,
+            long minIdleTime,
+            XClaimParams params,
+            StreamEntryID... ids) {
+        return jedisCluster.xclaim(key, group, consumername, minIdleTime, params, ids);
+    }
+
+    @Override
+    public List<StreamEntryID> xclaimJustId(
+            String key,
+            String group,
+            String consumername,
+            long minIdleTime,
+            XClaimParams params,
+            StreamEntryID... ids) {
+        return jedisCluster.xclaimJustId(key, group, consumername, minIdleTime, params, ids);
+    }
+
+    @Override
+    public Entry<StreamEntryID, List<StreamEntry>> xautoclaim(
+            String key,
+            String group,
+            String consumerName,
+            long minIdleTime,
+            StreamEntryID start,
+            XAutoClaimParams params) {
+        return jedisCluster.xautoclaim(key, group, consumerName, minIdleTime, start, params);
+    }
+
+    @Override
+    public Entry<StreamEntryID, List<StreamEntryID>> xautoclaimJustId(
+            String key,
+            String group,
+            String consumerName,
+            long minIdleTime,
+            StreamEntryID start,
+            XAutoClaimParams params) {
+        return jedisCluster.xautoclaimJustId(key, group, consumerName, minIdleTime, start, params);
+    }
+
+    @Override
     public StreamInfo xinfoStream(String key) {
         return null;
     }
@@ -949,5 +1157,10 @@ public class JedisCluster implements JedisCommands {
     @Override
     public List<StreamConsumersInfo> xinfoConsumers(String key, String group) {
         return null;
+    }
+
+    @Override
+    public LCSMatchResult strAlgoLCSStrings(String strA, String strB, StrAlgoLCSParams params) {
+        return jedisCluster.strAlgoLCSStrings(strA, strB, params);
     }
 }

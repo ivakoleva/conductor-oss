@@ -12,6 +12,13 @@
  */
 package com.netflix.conductor.redis.config;
 
+import java.security.KeyManagementException;
+import java.security.NoSuchAlgorithmException;
+
+import javax.net.ssl.SSLContext;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
 
@@ -26,6 +33,8 @@ import redis.clients.jedis.commands.JedisCommands;
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(name = "conductor.db.type", havingValue = "dynomite")
 public class DynomiteClusterConfiguration extends JedisCommandsConfigurer {
+
+    private static Logger logger = LoggerFactory.getLogger(DynomiteClusterConfiguration.class);
 
     protected JedisCommands createJedisCommands(
             RedisProperties properties,
@@ -44,11 +53,31 @@ public class DynomiteClusterConfiguration extends JedisCommandsConfigurer {
                                 (int) properties.getMaxTimeoutWhenExhausted().toMillis())
                         .setRetryPolicyFactory(properties.getConnectionRetryPolicy());
 
-        return new DynoJedisClient.Builder()
-                .withHostSupplier(hostSupplier)
-                .withApplicationName(conductorProperties.getAppId())
-                .withDynomiteClusterName(properties.getClusterName())
-                .withCPConfig(connectionPoolConfiguration)
-                .build();
+        final DynoJedisClient.Builder builder =
+                new DynoJedisClient.Builder()
+                        .withHostSupplier(hostSupplier)
+                        .withApplicationName(conductorProperties.getAppId())
+                        .withDynomiteClusterName(properties.getClusterName())
+                        .withCPConfig(connectionPoolConfiguration);
+
+        if (properties.isSsl()) {
+            try {
+                final SSLContext sslContext = createAndInitSSLContext();
+                builder.withSSLSocketFactory(sslContext.getSocketFactory());
+                logger.info("Functioning in SSL mode.");
+            } catch (NoSuchAlgorithmException | KeyManagementException exc) {
+                logger.warn("Could not initialise SSLContext, falling back to non-ssl connection.");
+            }
+        }
+
+        return builder.build();
+    }
+
+    private SSLContext createAndInitSSLContext()
+            throws NoSuchAlgorithmException, KeyManagementException {
+        final SSLContext sslContext = SSLContext.getInstance("TLSv1.2");
+        sslContext.init(null, null, null);
+
+        return sslContext;
     }
 }

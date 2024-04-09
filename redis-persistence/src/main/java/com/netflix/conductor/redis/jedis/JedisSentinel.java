@@ -33,12 +33,25 @@ import redis.clients.jedis.StreamEntryID;
 import redis.clients.jedis.StreamGroupInfo;
 import redis.clients.jedis.StreamInfo;
 import redis.clients.jedis.StreamPendingEntry;
+import redis.clients.jedis.StreamPendingSummary;
 import redis.clients.jedis.Tuple;
 import redis.clients.jedis.commands.JedisCommands;
+import redis.clients.jedis.params.GeoAddParams;
 import redis.clients.jedis.params.GeoRadiusParam;
+import redis.clients.jedis.params.GetExParams;
+import redis.clients.jedis.params.LPosParams;
+import redis.clients.jedis.params.RestoreParams;
 import redis.clients.jedis.params.SetParams;
+import redis.clients.jedis.params.StrAlgoLCSParams;
+import redis.clients.jedis.params.XAddParams;
+import redis.clients.jedis.params.XAutoClaimParams;
+import redis.clients.jedis.params.XClaimParams;
+import redis.clients.jedis.params.XPendingParams;
+import redis.clients.jedis.params.XTrimParams;
 import redis.clients.jedis.params.ZAddParams;
 import redis.clients.jedis.params.ZIncrByParams;
+import redis.clients.jedis.resps.KeyedListElement;
+import redis.clients.jedis.resps.LCSMatchResult;
 
 public class JedisSentinel implements JedisCommands {
 
@@ -66,6 +79,20 @@ public class JedisSentinel implements JedisCommands {
     public String get(String key) {
         try (Jedis jedis = jedisPool.getResource()) {
             return jedis.get(key);
+        }
+    }
+
+    @Override
+    public String getDel(String key) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.getDel(key);
+        }
+    }
+
+    @Override
+    public String getEx(String key, GetExParams params) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.getEx(key, params);
         }
     }
 
@@ -105,6 +132,13 @@ public class JedisSentinel implements JedisCommands {
     }
 
     @Override
+    public String restore(String key, long ttl, byte[] serializedValue) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.restore(key, ttl, serializedValue);
+        }
+    }
+
+    @Override
     public String restoreReplace(String key, int ttl, byte[] serializedValue) {
         try (Jedis jedis = jedisPool.getResource()) {
             return jedis.restoreReplace(key, ttl, serializedValue);
@@ -112,7 +146,28 @@ public class JedisSentinel implements JedisCommands {
     }
 
     @Override
+    public String restoreReplace(String key, long ttl, byte[] serializedValue) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.restoreReplace(key, ttl, serializedValue);
+        }
+    }
+
+    @Override
+    public String restore(String key, long ttl, byte[] serializedValue, RestoreParams params) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.restore(key, ttl, serializedValue, params);
+        }
+    }
+
+    @Override
     public Long expire(String key, int seconds) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.expire(key, seconds);
+        }
+    }
+
+    @Override
+    public Long expire(String key, long seconds) {
         try (Jedis jedis = jedisPool.getResource()) {
             return jedis.expire(key, seconds);
         }
@@ -211,6 +266,13 @@ public class JedisSentinel implements JedisCommands {
 
     @Override
     public String setex(String key, int seconds, String value) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.setex(key, seconds, value);
+        }
+    }
+
+    @Override
+    public String setex(String key, long seconds, String value) {
         try (Jedis jedis = jedisPool.getResource()) {
             return jedis.setex(key, seconds, value);
         }
@@ -371,6 +433,27 @@ public class JedisSentinel implements JedisCommands {
     }
 
     @Override
+    public String hrandfield(String key) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.hrandfield(key);
+        }
+    }
+
+    @Override
+    public List<String> hrandfield(String key, long count) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.hrandfield(key, count);
+        }
+    }
+
+    @Override
+    public Map<String, String> hrandfieldWithValues(String key, long count) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.hrandfieldWithValues(key, count);
+        }
+    }
+
+    @Override
     public Long rpush(String key, String... string) {
         try (Jedis jedis = jedisPool.getResource()) {
             return jedis.rpush(key, string);
@@ -434,9 +517,44 @@ public class JedisSentinel implements JedisCommands {
     }
 
     @Override
+    public List<String> lpop(String key, int count) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.lpop(key, count);
+        }
+    }
+
+    @Override
+    public Long lpos(String key, String element) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.lpos(key, element);
+        }
+    }
+
+    @Override
+    public Long lpos(String key, String element, LPosParams params) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.lpos(key, element, params);
+        }
+    }
+
+    @Override
+    public List<Long> lpos(String key, String element, LPosParams params, long count) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.lpos(key, element, params, count);
+        }
+    }
+
+    @Override
     public String rpop(String key) {
         try (Jedis jedis = jedisPool.getResource()) {
             return jedis.rpop(key);
+        }
+    }
+
+    @Override
+    public List<String> rpop(String key, int count) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.rpop(key, count);
         }
     }
 
@@ -490,6 +608,13 @@ public class JedisSentinel implements JedisCommands {
     }
 
     @Override
+    public List<Boolean> smismember(String key, String... members) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.smismember(key, members);
+        }
+    }
+
+    @Override
     public String srandmember(String key) {
         try (Jedis jedis = jedisPool.getResource()) {
             return jedis.srandmember(key);
@@ -535,6 +660,13 @@ public class JedisSentinel implements JedisCommands {
     public Long zadd(String key, Map<String, Double> scoreMembers, ZAddParams params) {
         try (Jedis jedis = jedisPool.getResource()) {
             return jedis.zadd(key, scoreMembers, params);
+        }
+    }
+
+    @Override
+    public Double zaddIncr(String key, double score, String member, ZAddParams params) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.zaddIncr(key, score, member, params);
         }
     }
 
@@ -602,6 +734,27 @@ public class JedisSentinel implements JedisCommands {
     }
 
     @Override
+    public String zrandmember(String key) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.zrandmember(key);
+        }
+    }
+
+    @Override
+    public Set<String> zrandmember(String key, long count) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.zrandmember(key, count);
+        }
+    }
+
+    @Override
+    public Set<Tuple> zrandmemberWithScores(String key, long count) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.zrandmemberWithScores(key, count);
+        }
+    }
+
+    @Override
     public Long zcard(String key) {
         try (Jedis jedis = jedisPool.getResource()) {
             return jedis.zcard(key);
@@ -612,6 +765,13 @@ public class JedisSentinel implements JedisCommands {
     public Double zscore(String key, String member) {
         try (Jedis jedis = jedisPool.getResource()) {
             return jedis.zscore(key, member);
+        }
+    }
+
+    @Override
+    public List<Double> zmscore(String key, String... members) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.zmscore(key, members);
         }
     }
 
@@ -879,7 +1039,21 @@ public class JedisSentinel implements JedisCommands {
     }
 
     @Override
+    public KeyedListElement blpop(double timeout, String key) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.blpop(timeout, key);
+        }
+    }
+
+    @Override
     public List<String> brpop(int timeout, String key) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.brpop(timeout, key);
+        }
+    }
+
+    @Override
+    public KeyedListElement brpop(double timeout, String key) {
         try (Jedis jedis = jedisPool.getResource()) {
             return jedis.brpop(timeout, key);
         }
@@ -1008,6 +1182,14 @@ public class JedisSentinel implements JedisCommands {
     public Long geoadd(String key, Map<String, GeoCoordinate> memberCoordinateMap) {
         try (Jedis jedis = jedisPool.getResource()) {
             return jedis.geoadd(key, memberCoordinateMap);
+        }
+    }
+
+    @Override
+    public Long geoadd(
+            String key, GeoAddParams params, Map<String, GeoCoordinate> memberCoordinateMap) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.geoadd(key, params, memberCoordinateMap);
         }
     }
 
@@ -1154,6 +1336,13 @@ public class JedisSentinel implements JedisCommands {
     }
 
     @Override
+    public StreamEntryID xadd(String key, Map<String, String> hash, XAddParams params) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.xadd(key, hash, params);
+        }
+    }
+
+    @Override
     public Long xlen(String key) {
         try (Jedis jedis = jedisPool.getResource()) {
             return jedis.xlen(key);
@@ -1161,9 +1350,23 @@ public class JedisSentinel implements JedisCommands {
     }
 
     @Override
+    public List<StreamEntry> xrange(String key, StreamEntryID start, StreamEntryID end) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.xrange(key, start, end);
+        }
+    }
+
+    @Override
     public List<StreamEntry> xrange(String key, StreamEntryID start, StreamEntryID end, int count) {
         try (Jedis jedis = jedisPool.getResource()) {
             return jedis.xrange(key, start, end, count);
+        }
+    }
+
+    @Override
+    public List<StreamEntry> xrevrange(String key, StreamEntryID end, StreamEntryID start) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.xrevrange(key, end, start);
         }
     }
 
@@ -1211,6 +1414,13 @@ public class JedisSentinel implements JedisCommands {
     }
 
     @Override
+    public StreamPendingSummary xpending(String key, String groupname) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.xpending(key, groupname);
+        }
+    }
+
+    @Override
     public List<StreamPendingEntry> xpending(
             String key,
             String groupname,
@@ -1220,6 +1430,13 @@ public class JedisSentinel implements JedisCommands {
             String consumername) {
         try (Jedis jedis = jedisPool.getResource()) {
             return jedis.xpending(key, groupname, start, end, count, consumername);
+        }
+    }
+
+    @Override
+    public List<StreamPendingEntry> xpending(String key, String groupname, XPendingParams params) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.xpending(key, groupname, params);
         }
     }
 
@@ -1238,6 +1455,13 @@ public class JedisSentinel implements JedisCommands {
     }
 
     @Override
+    public long xtrim(String key, XTrimParams params) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.xtrim(key, params);
+        }
+    }
+
+    @Override
     public List<StreamEntry> xclaim(
             String key,
             String group,
@@ -1250,6 +1474,58 @@ public class JedisSentinel implements JedisCommands {
         try (Jedis jedis = jedisPool.getResource()) {
             return jedis.xclaim(
                     key, group, consumername, minIdleTime, newIdleTime, retries, force, ids);
+        }
+    }
+
+    @Override
+    public List<StreamEntry> xclaim(
+            String key,
+            String group,
+            String consumername,
+            long minIdleTime,
+            XClaimParams params,
+            StreamEntryID... ids) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.xclaim(key, group, consumername, minIdleTime, params, ids);
+        }
+    }
+
+    @Override
+    public List<StreamEntryID> xclaimJustId(
+            String key,
+            String group,
+            String consumername,
+            long minIdleTime,
+            XClaimParams params,
+            StreamEntryID... ids) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.xclaimJustId(key, group, consumername, minIdleTime, params, ids);
+        }
+    }
+
+    @Override
+    public Entry<StreamEntryID, List<StreamEntry>> xautoclaim(
+            String key,
+            String group,
+            String consumerName,
+            long minIdleTime,
+            StreamEntryID start,
+            XAutoClaimParams params) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.xautoclaim(key, group, consumerName, minIdleTime, start, params);
+        }
+    }
+
+    @Override
+    public Entry<StreamEntryID, List<StreamEntryID>> xautoclaimJustId(
+            String key,
+            String group,
+            String consumerName,
+            long minIdleTime,
+            StreamEntryID start,
+            XAutoClaimParams params) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.xautoclaimJustId(key, group, consumerName, minIdleTime, start, params);
         }
     }
 
@@ -1271,6 +1547,13 @@ public class JedisSentinel implements JedisCommands {
     public List<StreamConsumersInfo> xinfoConsumers(String key, String group) {
         try (Jedis jedis = jedisPool.getResource()) {
             return jedis.xinfoConsumers(key, group);
+        }
+    }
+
+    @Override
+    public LCSMatchResult strAlgoLCSStrings(String strA, String strB, StrAlgoLCSParams params) {
+        try (Jedis jedis = jedisPool.getResource()) {
+            return jedis.strAlgoLCSStrings(strA, strB, params);
         }
     }
 }

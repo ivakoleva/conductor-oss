@@ -14,14 +14,22 @@ buildscript {
 }
 
 plugins {
-    id 'io.spring.dependency-management' version '1.0.13.RELEASE'
+    id 'io.spring.dependency-management' version '1.1.3'
     id 'java'
     id 'application'
     id 'maven-publish'
     id 'signing'
     id 'java-library'
     id "com.diffplug.spotless" version "5.0.0"
+    id 'jacoco'
+    id 'org.sonarqube' version '3.4.0.2513'
 }
+
+ext.dpaVersion = getJarVersion()
+ext.dpaSnapshotRepo = 'https://artifactory.air-watch.com/artifactory/libs-snapshot-local'
+ext.dpaReleaseRepo = 'https://artifactory.air-watch.com/artifactory/libs-release-local'
+ext.dpaArtifactoryUsername = System.getenv('bamboo_af_un') ?: ""
+ext.dpaArtifactoryPassword = System.getenv('bamboo_af_pw') ?: ""
 
 // Establish version and status
 ext.githubProjectName = rootProject.name // Change if github project name is not the same as the root project's name
@@ -38,6 +46,7 @@ allprojects {
     apply plugin: 'io.spring.dependency-management'
     apply plugin: 'java-library'
     apply plugin: 'project-report'
+    apply plugin: 'maven-publish'
 
     java {
         toolchain {
@@ -48,7 +57,7 @@ allprojects {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
 
-    group = 'org.conductoross'
+    group = 'com.aw.dpa'
 
     configurations.all {
         exclude group: 'ch.qos.logback', module: 'logback-classic'
@@ -59,6 +68,34 @@ allprojects {
 
     repositories {
         mavenCentral()
+        maven {
+            url "https://artifactory.air-watch.com/artifactory/maven-central"
+        }
+        maven {
+            url "https://artifactory.air-watch.com/artifactory/libs-release-local"
+        }
+        maven {
+            url "https://artifactory.air-watch.com/artifactory/libs-snapshot-local"
+        }
+
+        publishing {
+            publications {
+                conductor(MavenPublication) {
+                    from components.java
+                }
+            }
+            repositories {
+                maven {
+                    name = 'dpaArtifactory'
+                    url = dpaVersion.endsWith('SNAPSHOT') ? dpaSnapshotRepo : dpaReleaseRepo
+                    version = dpaVersion
+                    credentials {
+                        username = dpaArtifactoryUsername
+                        password = dpaArtifactoryPassword
+                    }
+                }
+            }
+        }
     }
 
     dependencyManagement {
@@ -73,8 +110,15 @@ allprojects {
         implementation('org.apache.logging.log4j:log4j-api')
         implementation('org.apache.logging.log4j:log4j-slf4j-impl')
         implementation('org.apache.logging.log4j:log4j-jul')
-        implementation('org.apache.logging.log4j:log4j-web') 
+        implementation('org.apache.logging.log4j:log4j-web')
         annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
+
+        implementation('com.jayway.jsonpath:json-path') {
+            version {
+                prefer "${revJsonPath}"
+                strictly "[${revJsonPath}]"
+            }
+        }
 
         testImplementation('org.springframework.boot:spring-boot-starter-test')
         testImplementation('org.springframework.boot:spring-boot-starter-log4j2')
@@ -106,8 +150,24 @@ allprojects {
     }
 }
 
+jacocoTestReport {
+    reports {
+        html.required = true
+        xml.required = true
+        csv.required = false
+    }
+}
+
 task server {
     dependsOn ':conductor-server:bootRun'
+}
+
+sonarqube {
+    properties {
+        property "sonar.projectKey", "com.netflix.conductor:conductor"
+        property "sonar.organization", "netflix"
+        property "sonar.host.url", "https://sonarcloud.io"
+    }
 }
 
 configure(allprojects - project(':conductor-grpc')) {
@@ -132,4 +192,17 @@ configure(allprojects - project(':conductor-grpc')) {
             }
         }
     }
+}
+
+static def getJarVersion() {
+    def bambooBuildNumber = System.getenv('bamboo_buildNumber')
+    def bambooBranchName = System.getenv('bamboo_planRepository_branchName')
+
+    if (bambooBranchName != null && bambooBranchName.equalsIgnoreCase('develop')) {
+        return ('2.1.0-' + bambooBuildNumber)
+    } else if (bambooBranchName != null && bambooBranchName.startsWith('prototype')) {
+        return ('99.0.0-' + bambooBranchName.split("/")[1] + '-SNAPSHOT')
+    }
+    // default for feature branches & local development
+    return '2.0.0-SNAPSHOT'
 }

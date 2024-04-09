@@ -154,8 +154,12 @@ public class LocalServerRunner {
             Files.copy(new URL(repositoryURL).openStream(), serverFile);
         }
 
+        // INTEL-40540 - Overridden to use Bamboo Agent or local dev machine's JDK/JRE
+        final String javaExec = System.getenv("JAVA_HOME") + "/bin/java";
+
         String command =
-                "java -Dserver.port="
+                javaExec
+                        + " -Dserver.port="
                         + localServerPort
                         + " -DCONDUCTOR_CONFIG_FILE="
                         + configFile

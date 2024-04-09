@@ -213,6 +213,14 @@ public class ConductorProperties {
     /** Used to limit the size of task execution logs. */
     private int taskExecLogSizeLimit = 10;
 
+    /** The SQS queue URL to which logs to be indexed are forwarded. */
+    private String indexSqsQueueUrl = "q1";
+
+    /**
+     * The S3 bucket where SQS can store large messages that exceed the 256kb limit of SQS messages.
+     */
+    private String indexS3BucketName = "bucket1";
+
     public String getStack() {
         return stack;
     }
@@ -246,7 +254,11 @@ public class ConductorProperties {
     }
 
     public int getSweeperThreadCount() {
-        return sweeperThreadCount;
+        if (this.sweeperThreadCount > 0) {
+            return this.sweeperThreadCount;
+        }
+
+        return Runtime.getRuntime().availableProcessors() * 2;
     }
 
     public void setSweeperThreadCount(int sweeperThreadCount) {
@@ -519,6 +531,22 @@ public class ConductorProperties {
 
     public void setTaskExecLogSizeLimit(int taskExecLogSizeLimit) {
         this.taskExecLogSizeLimit = taskExecLogSizeLimit;
+    }
+
+    public String getIndexSqsQueueUrl() {
+        return indexSqsQueueUrl;
+    }
+
+    public void setIndexSqsQueueUrl(String indexSqsQueueUrl) {
+        this.indexSqsQueueUrl = indexSqsQueueUrl;
+    }
+
+    public String getIndexS3BucketName() {
+        return indexS3BucketName;
+    }
+
+    public void setIndexS3BucketName(String indexS3BucketName) {
+        this.indexS3BucketName = indexS3BucketName;
     }
 
     /**

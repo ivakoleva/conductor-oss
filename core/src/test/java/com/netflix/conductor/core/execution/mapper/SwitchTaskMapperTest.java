@@ -37,6 +37,7 @@ import com.netflix.conductor.common.metadata.workflow.WorkflowTask;
 import com.netflix.conductor.core.execution.DeciderService;
 import com.netflix.conductor.core.execution.evaluators.Evaluator;
 import com.netflix.conductor.core.execution.evaluators.JavascriptEvaluator;
+import com.netflix.conductor.core.execution.evaluators.JsonPathEvaluator;
 import com.netflix.conductor.core.execution.evaluators.ValueParamEvaluator;
 import com.netflix.conductor.core.utils.IDGenerator;
 import com.netflix.conductor.core.utils.ParametersUtils;
@@ -207,6 +208,74 @@ public class SwitchTaskMapperTest {
         workflowModel.setWorkflowDefinition(workflowDef);
         Map<String, Object> workflowInput = new HashMap<>();
         workflowInput.put("Id", "even");
+        workflowModel.setInput(workflowInput);
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("input", taskDefinitionInput);
+        taskDef.getInputTemplate().putAll(body);
+
+        Map<String, Object> input =
+                parametersUtils.getTaskInput(
+                        switchTask.getInputParameters(), workflowModel, null, null);
+
+        TaskModel theTask = new TaskModel();
+        theTask.setReferenceTaskName("Foo");
+        theTask.setTaskId(idGenerator.generate());
+
+        when(deciderService.getTasksToBeScheduled(workflowModel, task2, 0, null))
+                .thenReturn(Collections.singletonList(theTask));
+
+        TaskMapperContext taskMapperContext =
+                TaskMapperContext.newBuilder()
+                        .withWorkflowModel(workflowModel)
+                        .withWorkflowTask(switchTask)
+                        .withTaskInput(input)
+                        .withRetryCount(0)
+                        .withTaskId(idGenerator.generate())
+                        .withDeciderService(deciderService)
+                        .build();
+
+        // When
+        List<TaskModel> mappedTasks = switchTaskMapper.getMappedTasks(taskMapperContext);
+
+        // Then
+        assertEquals(2, mappedTasks.size());
+        assertEquals("switchTask", mappedTasks.get(0).getReferenceTaskName());
+        assertEquals("Foo", mappedTasks.get(1).getReferenceTaskName());
+    }
+
+    @Test
+    public void getMappedTasksWithJsonPathEvaluator() {
+
+        // Given
+        // Task Definition
+        TaskDef taskDef = new TaskDef();
+        Map<String, Object> inputMap = new HashMap<>();
+        inputMap.put("Id", "${workflow.input.Id}");
+        List<Map<String, Object>> taskDefinitionInput = new LinkedList<>();
+        taskDefinitionInput.add(inputMap);
+
+        // Switch task instance
+        WorkflowTask switchTask = new WorkflowTask();
+        switchTask.setType(TaskType.SWITCH.name());
+        switchTask.setName("Switch");
+        switchTask.setTaskReferenceName("switchTask");
+        switchTask.setDefaultCase(Collections.singletonList(task1));
+        switchTask.getInputParameters().put("Id", "${workflow.input.Id}");
+        switchTask.setEvaluatorType(JsonPathEvaluator.NAME);
+        switchTask.setExpression("[?(@['Id'] == '3f6ab4a1-451f-450e-91fb-c2cab429e538')]");
+        Map<String, List<WorkflowTask>> decisionCases = new HashMap<>();
+        decisionCases.put("true", Collections.singletonList(task2));
+        decisionCases.put("false", Collections.singletonList(task3));
+        switchTask.setDecisionCases(decisionCases);
+        // Workflow instance
+        WorkflowDef workflowDef = new WorkflowDef();
+        workflowDef.setSchemaVersion(2);
+
+        WorkflowModel workflowModel = new WorkflowModel();
+        workflowModel.setWorkflowDefinition(workflowDef);
+        Map<String, Object> workflowInput = new HashMap<>();
+        workflowInput.put("Id", "3f6ab4a1-451f-450e-91fb-c2cab429e538");
         workflowModel.setInput(workflowInput);
 
         Map<String, Object> body = new HashMap<>();

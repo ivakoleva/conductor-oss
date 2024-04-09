@@ -26,6 +26,9 @@ echo "Property file: $CONFIG_PROP"
 echo $CONFIG_PROP
 export config_file=
 
+mkdir -p "/tmp/host/logs/conductor"
+ln -s "/tmp/host/logs/conductor" "/opt/vmware/conductor/logs"
+
 if [ -z "$CONFIG_PROP" ];
   then
     echo "Using default configuration file";
@@ -37,4 +40,5 @@ fi
 
 echo "Using java options config: $JAVA_OPTS"
 
-java ${JAVA_OPTS} -jar -DCONDUCTOR_CONFIG_FILE=$config_file conductor-server.jar 2>&1 | tee -a /app/logs/server.log
+#java ${JAVA_OPTS} -jar -DCONDUCTOR_CONFIG_FILE=$config_file conductor-server.jar 2>&1 | tee -a /app/logs/server.log
+java ${JAVA_OPTS} -jar -DCONDUCTOR_CONFIG_FILE=$config_file conductor.jar 2>&1 | tee -a /app/logs/server.log

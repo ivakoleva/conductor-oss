@@ -53,11 +53,13 @@ RUN apk add nginx
 
 # Make app folders
 RUN mkdir -p /app/config /app/logs /app/libs
+RUN mkdir -p /opt/vmware/conductor/data
 
 # Copy the compiled output to new image
 COPY docker/server/bin /app
 COPY docker/server/config /app/config
-COPY --from=builder /conductor/server/build/libs/*boot*.jar /app/libs/conductor-server.jar
+#COPY --from=builder /conductor/server/build/libs/*boot*.jar /app/libs/conductor-server.jar
+COPY --from=builder /conductor/server/build/libs/conductor.jar /app/libs
 
 # Copy compiled UI assets to nginx www directory
 WORKDIR /usr/share/nginx/html

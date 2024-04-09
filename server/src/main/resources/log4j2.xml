@@ -17,15 +17,55 @@
 -->
 <!-- default log configuration -->
 <Configuration status="WARN">
-    <Appenders>
-        <Console name="CONSOLE">
-            <PatternLayout pattern="%-4r [%t] %-5p %c %x - %m%n"/>
-        </Console>
-    </Appenders>
 
+    <Appenders>
+        <!-- STDOUT printed to the Console -->
+        <Console name="STDOUT" target="SYSTEM_OUT">
+            <PatternLayout
+                    charset="UTF-8"
+                    pattern="%d %-4relative [%thread] %-5level [o:%X{orgId}, u:%X{username} t:%X{traceId}] %logger - %msg%n"/>
+        </Console>
+
+        <RollingFile
+                name="ROLLING"
+                fileName="/opt/vmware/conductor/logs/conductor.log"
+                filePattern="/opt/vmware/conductor/logs/conductor.log.%d{yyyy-MM-dd}.%i"
+                ignoreExceptions="false">
+            <PatternLayout>
+                <charset>UTF-8</charset>
+                <Pattern>%d %-4relative [%thread] %-5level [o:%X{orgId}, u:%X{username} t:%X{traceId}] %logger - %msg%n</Pattern>
+            </PatternLayout>
+            <!-- Rollover daily and each file should be at most 10MB with a file set of 10 per day-->
+            <Policies>
+                <SizeBasedTriggeringPolicy size="10 MB" />
+                <TimeBasedTriggeringPolicy />
+            </Policies>
+            <DefaultRolloverStrategy max="10" />
+        </RollingFile>
+    </Appenders>
+    <!-- APP LOGGERS -->
     <Loggers>
-        <Root level="INFO">
-            <AppenderRef ref="CONSOLE" />
+        <Root level="WARN">
+            <AppenderRef ref="ROLLING" />
         </Root>
+
+        <Logger name="com.netflix.conductor" level="INFO">
+            <AppenderRef ref="ROLLING" />
+        </Logger>
+
+        <!-- Suppress INFO logs since they log the status of every single failed workflow execution -->
+        <Logger name="com.netflix.conductor.core.execution.WorkflowExecutor" level="WARN">
+            <AppenderRef ref="ROLLING" />
+        </Logger>
+
+        <!-- Suppress INFO logs since they log the archival status of every single workflow execution -->
+        <Logger name="com.netflix.conductor.contribs.listener.archive" level="WARN">
+            <AppenderRef ref="ROLLING" />
+        </Logger>
+
+        <!-- Completely turn off logging for exceptionally noisy classes that exhaust our Sumologic quotas -->
+        <Logger name="com.netflix.conductor.contribs.listener.archive.ArchivingWithTTLWorkflowStatusListener" level="OFF"/>
+        <Logger name="com.netflix.conductor.es6.dao.index.ElasticSearchRestDAOV6" level="OFF"/>
     </Loggers>
+
 </Configuration>

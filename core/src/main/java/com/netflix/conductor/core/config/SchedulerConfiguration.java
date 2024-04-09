@@ -17,6 +17,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 
 import org.apache.commons.lang3.concurrent.BasicThreadFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
@@ -34,6 +35,8 @@ import rx.schedulers.Schedulers;
 public class SchedulerConfiguration implements SchedulingConfigurer {
 
     public static final String SWEEPER_EXECUTOR_NAME = "WorkflowSweeperExecutor";
+
+    @Autowired private ConductorProperties conductorProperties;
 
     /**
      * Used by some {@link com.netflix.conductor.core.events.queue.ObservableQueue} implementations.
@@ -67,7 +70,9 @@ public class SchedulerConfiguration implements SchedulingConfigurer {
     @Override
     public void configureTasks(ScheduledTaskRegistrar taskRegistrar) {
         ThreadPoolTaskScheduler threadPoolTaskScheduler = new ThreadPoolTaskScheduler();
-        threadPoolTaskScheduler.setPoolSize(3); // equal to the number of scheduled jobs
+        threadPoolTaskScheduler.setPoolSize(
+                this.conductorProperties
+                        .getSweeperThreadCount()); // equal to the number of scheduled jobs
         threadPoolTaskScheduler.setThreadNamePrefix("scheduled-task-pool-");
         threadPoolTaskScheduler.initialize();
         taskRegistrar.setTaskScheduler(threadPoolTaskScheduler);

@@ -44,7 +44,7 @@ import static org.junit.Assert.assertTrue;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @RunWith(SpringRunner.class)
-@TestPropertySource(properties = "conductor.queue.type=")
+@TestPropertySource(value = "classpath:application-test.properties")
 public class ConductorObjectMapperTest {
 
     @Autowired ObjectMapper objectMapper;

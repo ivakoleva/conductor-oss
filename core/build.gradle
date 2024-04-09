@@ -48,6 +48,16 @@ dependencies {
     implementation "jakarta.xml.bind:jakarta.xml.bind-api:${revJAXB}"
     implementation "jakarta.activation:jakarta.activation-api:${revActivation}"
 
+    implementation "software.amazon.awssdk:sdk-core:${revAwsSdkV2}"
+    implementation "software.amazon.awssdk:sqs:${revAwsSdkV2}"
+    implementation "com.amazonaws:amazon-sqs-java-extended-client-lib:${revSqsExtendedClientLib}"
+    implementation "software.amazon.awssdk:s3:${revAwsSdkV2}"
+    implementation "software.amazon.awssdk:auth:${revAwsSdkV2}"
+
+    implementation ("com.aw.dpa:common-aws-v2:${revDpaLibs}") {
+        exclude group: 'org.bouncycastle'
+    }
+
     // Only add it as a test dependency. The actual jaxb runtime provider is provided when building the server.
     testImplementation "org.glassfish.jaxb:jaxb-runtime:${revJAXB}"
 

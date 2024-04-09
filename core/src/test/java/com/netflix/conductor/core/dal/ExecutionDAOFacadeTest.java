@@ -12,9 +12,11 @@
  */
 package com.netflix.conductor.core.dal;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,10 +30,14 @@ import org.springframework.test.context.junit4.SpringRunner;
 
 import com.netflix.conductor.common.config.TestObjectMapperConfiguration;
 import com.netflix.conductor.common.metadata.events.EventExecution;
+import com.netflix.conductor.common.metadata.workflow.WorkflowTask;
 import com.netflix.conductor.common.run.SearchResult;
+import com.netflix.conductor.common.run.TaskSummary;
 import com.netflix.conductor.common.run.Workflow;
+import com.netflix.conductor.common.run.WorkflowSummary;
 import com.netflix.conductor.common.utils.ExternalPayloadStorage;
 import com.netflix.conductor.core.config.ConductorProperties;
+import com.netflix.conductor.core.domain.WorkflowExecutionLog;
 import com.netflix.conductor.core.exception.TerminateWorkflowException;
 import com.netflix.conductor.core.execution.TestDeciderService;
 import com.netflix.conductor.core.utils.ExternalPayloadStorageUtils;
@@ -39,7 +45,9 @@ import com.netflix.conductor.dao.*;
 import com.netflix.conductor.model.TaskModel;
 import com.netflix.conductor.model.WorkflowModel;
 
+import com.aw.dpa.common.aws.v2.sqs.service.SimpleQueueService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.protobuf.Any;
 
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -49,10 +57,13 @@ import static org.mockito.Mockito.*;
 @RunWith(SpringRunner.class)
 public class ExecutionDAOFacadeTest {
 
+    private static final String INDEX_QUEUE_URL = "test-queue";
+
     private ExecutionDAO executionDAO;
     private IndexDAO indexDAO;
     private ExecutionDAOFacade executionDAOFacade;
     private ExternalPayloadStorageUtils externalPayloadStorageUtils;
+    private SimpleQueueService mockSimpleQueueService;
 
     @Autowired private ObjectMapper objectMapper;
 
@@ -67,8 +78,12 @@ public class ExecutionDAOFacadeTest {
                 mock(ConcurrentExecutionLimitDAO.class);
         PollDataDAO pollDataDAO = mock(PollDataDAO.class);
         ConductorProperties properties = mock(ConductorProperties.class);
+        mockSimpleQueueService = mock(SimpleQueueService.class);
+
         when(properties.isEventExecutionIndexingEnabled()).thenReturn(true);
         when(properties.isAsyncIndexingEnabled()).thenReturn(true);
+        when(properties.getIndexSqsQueueUrl()).thenReturn(INDEX_QUEUE_URL);
+
         executionDAOFacade =
                 new ExecutionDAOFacade(
                         executionDAO,
@@ -79,7 +94,8 @@ public class ExecutionDAOFacadeTest {
                         pollDataDAO,
                         objectMapper,
                         properties,
-                        externalPayloadStorageUtils);
+                        externalPayloadStorageUtils,
+                        mockSimpleQueueService);
     }
 
     @Test
@@ -197,5 +213,75 @@ public class ExecutionDAOFacadeTest {
                 .verifyAndUpload(task, ExternalPayloadStorage.PayloadType.TASK_OUTPUT);
 
         executionDAOFacade.updateTask(task);
+    }
+
+    @Test
+    public void testUpdateWorkflow() throws IOException {
+        InputStream stream = TestDeciderService.class.getResourceAsStream("/completed.json");
+        WorkflowModel workflow = objectMapper.readValue(stream, WorkflowModel.class);
+
+        when(executionDAO.updateWorkflow(any())).thenReturn(workflow.getWorkflowId());
+
+        executionDAOFacade.updateWorkflow(workflow);
+
+        verify(mockSimpleQueueService, times(1))
+                .sendMessage(
+                        INDEX_QUEUE_URL,
+                        new WorkflowExecutionLog(new WorkflowSummary(workflow.toWorkflow())));
+    }
+
+    @Test
+    public void testUpdateTask() {
+        final TaskModel taskModel = getTaskModel();
+
+        executionDAOFacade.updateTask(taskModel);
+
+        verify(mockSimpleQueueService, times(1))
+                .sendMessage(
+                        INDEX_QUEUE_URL,
+                        new WorkflowExecutionLog(new TaskSummary(taskModel.toTask())));
+    }
+
+    public static TaskModel getTaskModel() {
+        TaskModel taskModel = new TaskModel();
+
+        taskModel.setCallbackAfterSeconds(111L);
+        taskModel.setCallbackFromWorker(false);
+        taskModel.setCorrelationId("correlation_id");
+        taskModel.setInputData(new HashMap<>());
+        taskModel.setOutputData(new HashMap<>());
+        taskModel.setReferenceTaskName("ref_task_name");
+        taskModel.setStartDelayInSeconds(1);
+        taskModel.setTaskDefName("task_def_name");
+        taskModel.setTaskType("dummy_task_type");
+        taskModel.setWorkflowInstanceId("workflowInstanceId");
+        taskModel.setWorkflowType("workflowType");
+        taskModel.setResponseTimeoutSeconds(11L);
+        taskModel.setStatus(TaskModel.Status.COMPLETED);
+        taskModel.setRetryCount(0);
+        taskModel.setPollCount(0);
+        taskModel.setTaskId("taskId");
+        taskModel.setWorkflowTask(new WorkflowTask());
+        taskModel.setDomain("domain");
+        taskModel.setInputMessage(Any.getDefaultInstance());
+        taskModel.setOutputMessage(Any.getDefaultInstance());
+        taskModel.setRateLimitPerFrequency(11);
+        taskModel.setRateLimitFrequencyInSeconds(11);
+        taskModel.setExternalInputPayloadStoragePath("externalInputPayloadStoragePath");
+        taskModel.setExternalOutputPayloadStoragePath("externalOutputPayloadStoragePath");
+        taskModel.setWorkflowPriority(0);
+        taskModel.setIteration(1);
+        taskModel.setExecutionNameSpace("name_space");
+        taskModel.setIsolationGroupId("groupId");
+        taskModel.setStartTime(12L);
+        taskModel.setEndTime(20L);
+        taskModel.setScheduledTime(7L);
+        taskModel.setRetried(false);
+        taskModel.setReasonForIncompletion("");
+        taskModel.setWorkerId("");
+        taskModel.setSubWorkflowId("");
+        taskModel.setSubworkflowChanged(false);
+
+        return taskModel;
     }
 }
