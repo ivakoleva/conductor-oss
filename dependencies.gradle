@@ -26,7 +26,7 @@ ext {
     revCommonsIo = '2.7'
     revConductorCommunity = '3.13.6'
     revCommonsCompress = '1.26.1'
-    revDpaLibs = '2.1.0-3093'
+    revDpaLibs = '2.1.0-3178'
     revJaxbApi = '2.3.1'
     revDynoQueues = '2.0.20'
     revElasticSearch6 = '6.8.23'
