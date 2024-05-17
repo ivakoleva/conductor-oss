@@ -1,0 +1,72 @@
+name: "CodeQL"
+
+on:
+  push:
+    branches: [ "develop" ]
+  pull_request:
+    branches: [ "develop" ]
+  schedule:
+    - cron: 35 5 * * *
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze
+    runs-on: ${{ vars.ADP_GITHUB_RUNNER }}
+    timeout-minutes: 27
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [ 'java-kotlin' ]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Initializes the CodeQL tools for scanning.
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          config: |
+            queries:
+              - uses: security-extended
+            query-filters:
+              - exclude:
+                  id: java/sensitive-log
+
+      - name: Action Runner Setup
+        uses: 'euc-data/ws1-intel-actions/action-runner-setup@develop'
+        with:
+          unpack-devtools: false
+          start-docker: false
+
+      - name: Set Bamboo Variables
+        id: bamboo-variables
+        uses: 'euc-data/ws1-intel-actions/bamboo-variables@develop'
+        with:
+          build-number-offset: 0 # No build number offset is required
+
+      - name: Build Without Tests
+        shell: bash
+        run: ./gradlew clean build -x test
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:${{matrix.language}}"
+
+      - name: Post Build Steps
+        uses: 'euc-data/ws1-intel-actions/post-build-steps@develop'
+        if: always()
+        with:
+          parse-testng-results: false
+          stop-docker: false

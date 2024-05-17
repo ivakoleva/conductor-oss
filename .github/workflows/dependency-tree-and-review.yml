@@ -1,0 +1,37 @@
+name: "Maven Dependency Graph and Review"
+
+on:
+  push:
+    branches: [ "develop" ]
+  pull_request:
+    branches: [ "develop" ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# The API requires write permission on the repository to submit dependencies
+permissions:
+  contents: write
+
+jobs:
+  dependency-graph-and-review:
+    name: Maven Dependency Graph and Review
+    runs-on: ${{ vars.ADP_GITHUB_RUNNER }}
+    timeout-minutes: 5
+
+    steps:
+      - name: Action Runner Setup
+        uses: 'euc-data/ws1-intel-actions/action-runner-setup@develop'
+        with:
+          unpack-devtools: false
+          start-docker: false
+
+      - name: Run snapshot action
+        uses: mikepenz/gradle-dependency-submission@v1.0.0
+        with:
+          gradle-build-module: ":conductor-server"
+
+      - name: Dependency Review
+        if: ${{ github.event.pull_request.number }}
+        uses: actions/dependency-review-action@v3

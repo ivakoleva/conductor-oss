@@ -1,0 +1,93 @@
+name: Build and Deploy
+
+env:
+  SERVICE_NAME: conductor
+  BUILD_NUMBER_OFFSET: 350
+
+on:
+  schedule:
+    - cron: 0 5 * * * # Daily at 5am
+  push:
+    branches: [ "develop" ]
+    tags:
+      - "!*"
+  pull_request:
+    branches: [ "develop" ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and Deploy
+    runs-on: ${{ vars.ADP_GITHUB_RUNNER }}
+    timeout-minutes: 75
+    permissions:
+      checks: write
+      contents: write
+    steps:
+      - name: Action Runner Setup
+        uses: 'euc-data/ws1-intel-actions/action-runner-setup@develop'
+        with:
+          unpack-devtools: false
+          start-docker: false
+
+      - name: Set Bamboo Variables
+        id: bamboo-variables
+        uses: 'euc-data/ws1-intel-actions/bamboo-variables@develop'
+        with:
+          build-number-offset: ${{ env.BUILD_NUMBER_OFFSET }}
+
+      - name: Build Conductor
+        shell: bash
+        run: ./build_conductor.sh
+
+      - name: Tag New Release Version
+        if: github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/hotfix')
+        uses: pkgdeps/git-tag-action@v3.0.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          github_repo: ${{ github.repository }}
+          git_commit_sha: ${{ github.sha }}
+          version: ${{ vars.BASE_ARTIFACT_VERSION }}-${{ env.bamboo_buildNumber }}
+          git_tag_prefix: "v"
+
+      - name: Generate Repo Cloning Token
+        id: generate-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ vars.CREATE_GITHUB_APP_TOKEN_APP_ID }}
+          private-key: ${{ secrets.CREATE_GITHUB_APP_TOKEN_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+
+      - name: Checkout Build and Release
+        uses: actions/checkout@v4
+        with:
+          repository: euc-data/build-and-release
+          token: ${{ steps.generate-token.outputs.token }}
+          path: build-and-release
+
+      - name: Checkout Docker Hardening
+        uses: actions/checkout@v4.1.0
+        with:
+          repository: euc-data/ops.al2.hardened.inspec
+          token: ${{ steps.generate-token.outputs.token }}
+          path: build-and-release/docker/ops.al2.hardened.inspec
+          ref: master
+
+      - name: Build Docker Image and Push to ECR
+        shell: bash
+        run: |-
+          #!/bin/bash -e
+
+          # Copy the jar file into the docker folder
+          cp ./server/build/libs/${{ env.SERVICE_NAME }}.jar build-and-release/docker/${{ env.SERVICE_NAME }}/
+
+          cd build-and-release
+          ./scripts/deploy_artifacts_to_ecr.sh ${{ env.SERVICE_NAME }}
+#
+#      - name: Register Microservice Artifacts
+#        shell: bash
+#        run: ./scripts/register_microservice_artifacts.sh ${{ env.SERVICE_NAME }}

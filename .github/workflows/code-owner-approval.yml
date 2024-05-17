@@ -1,0 +1,24 @@
+name: Code Owner Approval Checks
+
+on:
+  pull_request_review:
+    types: [submitted]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-approvals:
+    runs-on: ${{ vars.ADP_GITHUB_RUNNER }}
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Code Owner Approval Check
+        uses: euc-data/ws1-intel-actions/code-owner-approval@develop
+        with:
+          read-org-token: ${{ secrets.READ_ORG_SCOPED_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          min-approvals: 2
