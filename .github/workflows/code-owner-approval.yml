@@ -1,8 +1,10 @@
 name: Code Owner Approval Checks
 
 on:
+  pull_request:
+    types: [ synchronize ]
   pull_request_review:
-    types: [submitted]
+    types: [ submitted,dismissed ]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -10,7 +12,7 @@ concurrency:
 
 jobs:
   check-approvals:
-    runs-on: ${{ vars.ADP_GITHUB_RUNNER }}
+    runs-on: ${{ vars.CODE_OWNER_APPROVAL_GITHUB_RUNNER }}
     permissions:
       id-token: write
       contents: read
