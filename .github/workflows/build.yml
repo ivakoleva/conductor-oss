@@ -1,4 +1,4 @@
-name: Build and Deploy
+name: Build
 
 env:
   SERVICE_NAME: conductor
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build and Deploy
+    name: Build
     runs-on: ${{ vars.ADP_GITHUB_RUNNER }}
     timeout-minutes: 75
     permissions:
