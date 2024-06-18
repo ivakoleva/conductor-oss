@@ -1,0 +1,45 @@
+name: Update 'remote-main' Branch
+
+on:
+  schedule:
+    - cron: 0 0 * * * # Daily at midnight
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Update remote-main
+    runs-on: ${{ vars.ADP_GITHUB_RUNNER }}
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Action Runner Setup
+        uses: 'euc-data/ws1-intel-actions/action-runner-setup@develop'
+        with:
+          unpack-devtools: false
+          start-docker: false
+
+      - name: Update
+        uses: shell
+        run: |-
+          #!/bin/bash
+
+          # Exit on error
+          set -e
+
+          SOURCE_REPO=https://github.com/conductor-oss/conductor.git
+          SOURCE_REPO_BRANCH=main
+
+          DESTINATION_REPO=https://${GITHUB_ACTOR_ID}:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git
+          DESTINATION_REPO_BRANCH=remote-main
+          DESTINATION_REMOTE_NAME=mirror
+
+          git clone $SOURCE_REPO
+          pushd conductor >& /dev/null
+          git remote add $DESTINATION_REMOTE_NAME $DESTINATION_REPO
+          git push ${DESTINATION_REMOTE_NAME} HEAD:${DESTINATION_REPO_BRANCH}
+          popd >& /dev/null
