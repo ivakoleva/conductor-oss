@@ -34,7 +34,7 @@ jobs:
           SOURCE_REPO=https://github.com/conductor-oss/conductor.git
           SOURCE_REPO_BRANCH=main
 
-          DESTINATION_REPO=https://${GITHUB_ACTOR_ID}:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git
+          DESTINATION_REPO=https://${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git
           DESTINATION_REPO_BRANCH=remote-main
           DESTINATION_REMOTE_NAME=mirror
 
