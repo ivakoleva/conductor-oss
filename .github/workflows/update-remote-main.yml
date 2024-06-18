@@ -34,9 +34,15 @@ jobs:
           SOURCE_REPO=https://github.com/conductor-oss/conductor.git
           SOURCE_REPO_BRANCH=main
 
-          DESTINATION_REPO=https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git
+          DESTINATION_REPO=git@github.com:euc-data/mirror.conductor.git
           DESTINATION_REPO_BRANCH=remote-main
           DESTINATION_REMOTE_NAME=mirror
+          
+          if [ ! -s ~/.ssh/prototype_rw.key ]; then
+            echo "[ERROR] Missing git ssh key."
+            exit $LINENO
+          fi
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/prototype_rw.key"
 
           git clone $SOURCE_REPO
           pushd conductor >& /dev/null
