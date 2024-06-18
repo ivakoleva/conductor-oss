@@ -73,5 +73,6 @@ ext {
     revNats = '2.15.6'
     revStan = '2.2.3'
     revJettison = '1.5.4'
+    revPostgresql = '42.7.3'
 
 }

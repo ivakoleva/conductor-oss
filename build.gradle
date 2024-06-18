@@ -8,7 +8,7 @@ buildscript {
         }
     }
     dependencies {
-        classpath 'org.springframework.boot:spring-boot-gradle-plugin:3.2.4'
+        classpath 'org.springframework.boot:spring-boot-gradle-plugin:3.3.0'
         classpath 'com.diffplug.spotless:spotless-plugin-gradle:6.+'
     }
 }
@@ -130,89 +130,89 @@ allprojects {
         implementation('com.fasterxml.jackson.core:jackson-core') {
             version {
                 // this is the preferred version this library will use
-                prefer '2.17.0'
-                // the strict bounds, effectively allowing any 2.17.0 or higher
-                strictly '[2.17.0,2.17.0+]'
+                prefer '2.17.1'
+                // the strict bounds, effectively allowing any 2.17.1 or higher
+                strictly '[2.17.1,2.17.1+]'
             }
         }
         implementation('com.fasterxml.jackson.core:jackson-databind') {
             version {
                 // this is the preferred version this library will use
-                prefer '2.17.0'
-                // the strict bounds, effectively allowing any 2.17.0 or higher
-                strictly '[2.17.0,2.17.0+]'
+                prefer '2.17.1'
+                // the strict bounds, effectively allowing any 2.17.1 or higher
+                strictly '[2.17.1,2.17.1+]'
             }
         }
         implementation('com.fasterxml.jackson.dataformat:jackson-dataformat-yaml') {
             version {
                 // this is the preferred version this library will use
-                prefer '2.17.0'
-                // the strict bounds, effectively allowing any 2.17.0 or higher
-                strictly '[2.17.0,2.17.0+]'
+                prefer '2.17.1'
+                // the strict bounds, effectively allowing any 2.17.1 or higher
+                strictly '[2.17.1,2.17.1+]'
             }
         }
         implementation('com.fasterxml.jackson.core:jackson-annotations') {
             version {
                 // this is the preferred version this library will use
-                prefer '2.17.0'
-                // the strict bounds, effectively allowing any 2.17.0 or higher
-                strictly '[2.17.0,2.17.0+]'
+                prefer '2.17.1'
+                // the strict bounds, effectively allowing any 2.17.1 or higher
+                strictly '[2.17.1,2.17.1+]'
             }
         }
         implementation('com.fasterxml.jackson.dataformat:jackson-dataformat-smile') {
             version {
                 // this is the preferred version this library will use
-                prefer '2.17.0'
-                // the strict bounds, effectively allowing any 2.17.0 or higher
-                strictly '[2.17.0,2.17.0+]'
+                prefer '2.17.1'
+                // the strict bounds, effectively allowing any 2.17.1 or higher
+                strictly '[2.17.1,2.17.1+]'
             }
         }
         implementation('com.fasterxml.jackson.dataformat:jackson-dataformat-cbor') {
             version {
                 // this is the preferred version this library will use
-                prefer '2.17.0'
-                // the strict bounds, effectively allowing any 2.17.0 or higher
-                strictly '[2.17.0,2.17.0+]'
+                prefer '2.17.1'
+                // the strict bounds, effectively allowing any 2.17.1 or higher
+                strictly '[2.17.1,2.17.1+]'
             }
         }
         implementation('com.fasterxml.jackson.datatype:jackson-datatype-jdk8') {
             version {
                 // this is the preferred version this library will use
-                prefer '2.17.0'
-                // the strict bounds, effectively allowing any 2.17.0 or higher
-                strictly '[2.17.0,2.17.0+]'
+                prefer '2.17.1'
+                // the strict bounds, effectively allowing any 2.17.1 or higher
+                strictly '[2.17.1,2.17.1+]'
             }
         }
         implementation('com.fasterxml.jackson.datatype:jackson-datatype-joda') {
             version {
                 // this is the preferred version this library will use
-                prefer '2.17.0'
-                // the strict bounds, effectively allowing any 2.17.0 or higher
-                strictly '[2.17.0,2.17.0+]'
+                prefer '2.17.1'
+                // the strict bounds, effectively allowing any 2.17.1 or higher
+                strictly '[2.17.1,2.17.1+]'
             }
         }
         implementation('com.fasterxml.jackson.datatype:jackson-datatype-jsr310') {
             version {
                 // this is the preferred version this library will use
-                prefer '2.17.0'
-                // the strict bounds, effectively allowing any 2.17.0 or higher
-                strictly '[2.17.0,2.17.0+]'
+                prefer '2.17.1'
+                // the strict bounds, effectively allowing any 2.17.1 or higher
+                strictly '[2.17.1,2.17.1+]'
             }
         }
         implementation('com.fasterxml.jackson.jaxrs:jackson-jaxrs-json-provider') {
             version {
                 // this is the preferred version this library will use
-                prefer '2.17.0'
-                // the strict bounds, effectively allowing any 2.17.0 or higher
-                strictly '[2.17.0,2.17.0+]'
+                prefer '2.17.1'
+                // the strict bounds, effectively allowing any 2.17.1 or higher
+                strictly '[2.17.1,2.17.1+]'
             }
         }
         implementation('com.fasterxml.jackson.module:jackson-module-afterburner') {
             version {
                 // this is the preferred version this library will use
-                prefer '2.17.0'
-                // the strict bounds, effectively allowing any 2.17.0 or higher
-                strictly '[2.17.0,2.17.0+]'
+                prefer '2.17.1'
+                // the strict bounds, effectively allowing any 2.17.1 or higher
+                strictly '[2.17.1,2.17.1+]'
             }
         }
         implementation('com.jayway.jsonpath:json-path') {
@@ -230,9 +230,9 @@ allprojects {
         implementation('org.postgresql:postgresql') {
             version {
                 // this is the preferred version this library will use
-                prefer '42.7.2'
+                prefer '42.7.3'
                 // the strict bounds, effectively allowing any 2.15.3 or higher
-                strictly '[42.7.2,42.7.2+]'
+                strictly '[42.7.3,42.7.3+]'
             }
         }
         implementation('com.rabbitmq:amqp-client') {
