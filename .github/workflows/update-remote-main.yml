@@ -24,7 +24,7 @@ jobs:
           start-docker: false
 
       - name: Update
-        uses: shell
+        shell: shell
         run: |-
           #!/bin/bash
 
