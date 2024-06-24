@@ -32,11 +32,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.protobuf.Any;
 import com.google.protobuf.Struct;
 import com.google.protobuf.Value;
+import io.micrometer.core.instrument.MeterRegistry;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.*;
 
 /**
  * Tests the customized {@link ObjectMapper} that is used by {@link com.netflix.conductor.Conductor}
@@ -48,6 +46,7 @@ import static org.junit.Assert.assertTrue;
 public class ConductorObjectMapperTest {
 
     @Autowired ObjectMapper objectMapper;
+    @Autowired MeterRegistry registerForTesting;
 
     @Test
     public void testSimpleMapping() throws IOException {
