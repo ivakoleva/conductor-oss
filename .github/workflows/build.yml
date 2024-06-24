@@ -79,6 +79,7 @@ jobs:
 
       - name: Build Docker Image and Push to ECR
         shell: bash
+        if: ${{ (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/hotfix') || startsWith(github.ref, 'refs/heads/prototype'))}}
         run: |-
           #!/bin/bash -e
 
@@ -87,7 +88,11 @@ jobs:
 
           cd build-and-release
           ./scripts/deploy_artifacts_to_ecr.sh ${{ env.SERVICE_NAME }}
-#
-#      - name: Register Microservice Artifacts
-#        shell: bash
-#        run: ./scripts/register_microservice_artifacts.sh ${{ env.SERVICE_NAME }}
+
+      - name: Register Microservice Artifacts
+        working-directory: build-and-release
+        shell: bash
+        if: ${{ (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/hotfix') || startsWith(github.ref, 'refs/heads/prototype'))}}
+        run: ./scripts/register_microservice_artifacts.sh ${{ env.SERVICE_NAME }}
+        env:
+          SERVICE_BASE_NAME: ${{ env.SERVICE_NAME }}

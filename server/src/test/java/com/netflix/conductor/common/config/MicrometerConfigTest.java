@@ -16,6 +16,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -76,6 +77,8 @@ public class MicrometerConfigTest {
                     InvocationTargetException,
                     IllegalAccessException,
                     NoSuchFieldException {
+        final Set<String> allowedTaskTypes =
+                Set.of("SIMPLE", "SWITCH", "TERMINATE", "FORK_JOIN", "JOIN", "simple-task-name");
         Monitors.recordQueueDepth("HUMAN", 1, "conductor");
         final MeterRegistry meterRegistry = getMeterRegistry();
         meterRegistry.getMeters().stream()
@@ -84,7 +87,7 @@ public class MicrometerConfigTest {
                         tag -> {
                             // Prevent conflict between tests as the metric registry is shared.
                             if (tag.getKey().equals("taskType")
-                                    && !tag.getValue().equals("simple-task-name")) {
+                                    && !allowedTaskTypes.contains(tag.getValue())) {
                                 assertEquals("OTHER", tag.getValue());
                             }
                             assertNotEquals("ownerApp", tag.getKey());
