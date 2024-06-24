@@ -2,6 +2,7 @@ name: Build
 
 env:
   SERVICE_NAME: conductor
+  SERVICE_DISPLAY_NAME: Conductor
   BUILD_NUMBER_OFFSET: 350
 
 on:
@@ -95,4 +96,4 @@ jobs:
         if: ${{ (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/hotfix') || startsWith(github.ref, 'refs/heads/prototype'))}}
         run: ./scripts/register_microservice_artifacts.sh ${{ env.SERVICE_NAME }}
         env:
-          SERVICE_BASE_NAME: ${{ env.SERVICE_NAME }}
+          SERVICE_BASE_NAME: ${{ env.SERVICE_DISPLAY_NAME }}
