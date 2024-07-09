@@ -20,7 +20,7 @@ plugins {
     id 'maven-publish'
     id 'signing'
     id 'java-library'
-    id "com.diffplug.spotless" version "5.0.0"
+    id "com.diffplug.spotless" version "6.25.0"
     id 'jacoco'
     id 'org.sonarqube' version '3.4.0.2513'
 }
@@ -355,6 +355,8 @@ allprojects {
                 strictly '[4.1.108.Final]'
             }
         }
+        compileOnly 'org.projectlombok:lombok:1.18.34'
+        annotationProcessor 'org.projectlombok:lombok:1.18.34'
         annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
 
         testImplementation('org.springframework.boot:spring-boot-starter-test') {
@@ -363,6 +365,7 @@ allprojects {
         testImplementation('org.springframework.boot:spring-boot-starter-log4j2')
         testImplementation 'junit:junit'
         testImplementation "org.junit.vintage:junit-vintage-engine"
+        testAnnotationProcessor 'org.projectlombok:lombok:1.18.34'
     }
 
     // processes additional configuration metadata json file as described here

@@ -38,6 +38,7 @@ ext {
     revHamcrestAllMatchers = '1.8'
     revHealth = '1.1.4'
     revProtoBuf = '3.22.0'
+    revPostgres = '42.7.3'
     revJakartaAnnotation = '2.1.1'
     revJAXB = '4.0.1'
     revJAXRS = '2.1.1'
@@ -70,9 +71,8 @@ ext {
     revCodec = '1.15'
     revAzureStorageBlobSdk = '12.25.3'
     revNatsStreaming = '2.6.5'
-    revNats = '2.15.6'
+    revNats = '2.16.14'
     revStan = '2.2.3'
     revJettison = '1.5.4'
-    revPostgresql = '42.7.3'
 
 }
