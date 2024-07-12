@@ -49,7 +49,10 @@ public class SentryAppInitializerTest {
         this.appInitializer = new SentryAppInitializer(this.mockEnvironment);
 
         this.context = (LoggerContext) LogManager.getContext(false);
-        this.context.getConfiguration().getLoggers().values().stream()
+        this.context
+                .getConfiguration()
+                .getLoggers()
+                .values()
                 .forEach(loggerConfig -> loggerConfig.removeAppender(SENTRY_APPENDER_NAME));
     }
 

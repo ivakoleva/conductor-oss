@@ -78,6 +78,10 @@ dependencies {
 
     implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:${revSpringDoc}"
 
+    implementation "com.netflix.spectator:spectator-api:${revSpectator}"
+    implementation "com.netflix.spectator:spectator-reg-micrometer:${revSpectator}"
+    implementation("com.aw.dpa:common-metrics-spring:${revDpaLibs}")
+    implementation("software.amazon.awssdk:cloudwatch:${revAwsSdkV2}")
 
     implementation("com.aw.dpa:common-tomcat:${revDpaLibs}") {
         // INTEL-47087: micrometer already included via org.springframework.boot
