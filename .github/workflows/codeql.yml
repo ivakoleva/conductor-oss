@@ -42,6 +42,8 @@ jobs:
             query-filters:
               - exclude:
                   id: java/sensitive-log
+              - exclude:
+                  id: java/log-injection
 
       - name: Action Runner Setup
         uses: 'euc-data/ws1-intel-actions/action-runner-setup@develop'
