@@ -17,8 +17,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
@@ -35,7 +33,6 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tag;
 import io.micrometer.core.instrument.config.MeterFilter;
 import io.micrometer.shaded.io.netty.util.ResourceLeakDetector;
-import jakarta.annotation.PostConstruct;
 
 import static com.netflix.conductor.Conductor.APP_NAME;
 
@@ -47,29 +44,15 @@ import static com.netflix.conductor.Conductor.APP_NAME;
 @PropertySource("classpath:" + CommonMetricsConstants.PROPERTY_FILE)
 public class MicrometerConfig {
 
-    @Autowired private Environment environment;
+    private final MicrometerProperties micrometerProperties;
 
-    @Value("#{'${ALLOWED_TAGS_FOR_METRICS:taskType,status,taskStatus,includeRetries}'.split(',')}")
-    private Set<String> allowedTags;
-
-    // simple-task-name is a custom type that is polled by our worker service for which we want to
-    // record metrics.
-    @Value("#{'${ALLOWED_TASK_TYPES_FOR_METRICS:simple-task-name}'.split(',')}")
-    private Set<String> allowedTaskTypesForMetrics;
-
-    @Value(
-            "#{'${ALLOWED_METRICS:_deciderQueue,task_queue_wait,task_execution,task_poll_error,task_poll,task_poll_count,task_timeout,task_response_timeout,task_pending_time,task_update_conflict,task_update_error}'.split(',')}")
-    private Set<String> allowedMetrics;
-
-    @Value("#{'${APPLICATION_METRICS_MODE}'.split(',')}")
-    private Set<String> configuredMetricModes;
-
-    @PostConstruct
-    private void init() {
+    public MicrometerConfig(
+            final MicrometerProperties micrometerProperties, final Environment environment) {
+        this.micrometerProperties = micrometerProperties;
         // Our common code for configuration of Micrometer depends on APP_NAME environment variable.
         // Setting it here, so it is guaranteed to be available.
         System.setProperty("APP_NAME", APP_NAME);
-        configuredMetricModes.stream()
+        micrometerProperties.getConfiguredMetricModes().stream()
                 .map(CommonMetricsMode::resolve)
                 .map(t -> t.allocateMeterRegistry(environment))
                 .forEach(
@@ -88,19 +71,21 @@ public class MicrometerConfig {
     private void configureFilters(MeterRegistry reg) {
         reg.config()
                 .meterFilter(MeterFilter.denyUnless(this::isMeterNameAllowed))
-                .meterFilter(allowTags(allowedTags))
+                .meterFilter(allowTags(micrometerProperties.getAllowedTags()))
                 .meterFilter(
                         appendMetricTypeSuffix(CommonMetricsConstants.Configuration.NAME_SEPARATOR))
                 .meterFilter(
                         MeterFilter.replaceTagValues(
                                 "taskType",
                                 tagValue -> "SYSTEM",
-                                allowedTaskTypesForMetrics.toArray(String[]::new)));
+                                micrometerProperties
+                                        .getAllowedTaskTypesForMetrics()
+                                        .toArray(String[]::new)));
     }
 
     private boolean isMeterNameAllowed(Meter.Id id) {
         String prefix = APP_NAME + CommonMetricsConstants.Configuration.NAME_SEPARATOR;
-        return allowedMetrics.stream()
+        return micrometerProperties.getAllowedMetrics().stream()
                 .anyMatch(allowedMetric -> id.getName().startsWith(prefix + allowedMetric));
     }
 
