@@ -17,11 +17,14 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.core.env.Environment;
 
+import com.netflix.spectator.api.Registry;
 import com.netflix.spectator.api.Spectator;
 import com.netflix.spectator.micrometer.MicrometerRegistry;
 
@@ -33,6 +36,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Tag;
 import io.micrometer.core.instrument.config.MeterFilter;
 import io.micrometer.shaded.io.netty.util.ResourceLeakDetector;
+import jakarta.annotation.PostConstruct;
 
 import static com.netflix.conductor.Conductor.APP_NAME;
 
@@ -44,52 +48,42 @@ import static com.netflix.conductor.Conductor.APP_NAME;
 @PropertySource("classpath:" + CommonMetricsConstants.PROPERTY_FILE)
 public class MicrometerConfig {
 
-    private final MicrometerProperties micrometerProperties;
+    private final Environment env;
 
-    public MicrometerConfig(
-            final MicrometerProperties micrometerProperties, final Environment environment) {
-        this.micrometerProperties = micrometerProperties;
+    public MicrometerConfig(final Environment environment) {
         // Our common code for configuration of Micrometer depends on APP_NAME environment variable.
         // Setting it here, so it is guaranteed to be available.
         System.setProperty("APP_NAME", APP_NAME);
-        micrometerProperties.getConfiguredMetricModes().stream()
-                .map(CommonMetricsMode::resolve)
-                .map(t -> t.allocateMeterRegistry(environment))
-                .forEach(
-                        reg -> {
-                            configureFilters(reg);
-                            MicrometerRegistry registry = new MicrometerRegistry(reg);
-                            Spectator.globalRegistry().add(registry);
-                        });
-
-        final String level =
-                environment.getRequiredProperty(
-                        CommonMetricProperties.RESOURCE_LEAK_DETECTION_LEVEL);
-        ResourceLeakDetector.setLevel(ResourceLeakDetector.Level.valueOf(level.toUpperCase()));
+        this.env = environment;
     }
 
-    private void configureFilters(MeterRegistry reg) {
-        reg.config()
-                .meterFilter(MeterFilter.denyUnless(this::isMeterNameAllowed))
-                .meterFilter(allowTags(micrometerProperties.getAllowedTags()))
-                .meterFilter(
-                        appendMetricTypeSuffix(CommonMetricsConstants.Configuration.NAME_SEPARATOR))
-                .meterFilter(
-                        MeterFilter.replaceTagValues(
-                                "taskType",
-                                tagValue -> "SYSTEM",
-                                micrometerProperties
-                                        .getAllowedTaskTypesForMetrics()
-                                        .toArray(String[]::new)));
+    @Bean
+    @ConditionalOnExpression("#{'${APPLICATION_METRICS_MODE}'.contains('CLOUDWATCH')}")
+    public MeterRegistry cloudwatchMeterRegistry(final Environment environment) {
+        return CommonMetricsMode.resolve("CLOUDWATCH").allocateMeterRegistry(environment);
     }
 
-    private boolean isMeterNameAllowed(Meter.Id id) {
-        String prefix = APP_NAME + CommonMetricsConstants.Configuration.NAME_SEPARATOR;
-        return micrometerProperties.getAllowedMetrics().stream()
-                .anyMatch(allowedMetric -> id.getName().startsWith(prefix + allowedMetric));
+    @Bean
+    @ConditionalOnExpression("#{'${APPLICATION_METRICS_MODE}'.contains('SIMPLE')}")
+    public MeterRegistry simpleMeterRegistry(final Environment environment) {
+        return CommonMetricsMode.resolve("SIMPLE").allocateMeterRegistry(environment);
     }
 
-    private MeterFilter allowTags(Set<String> allowedTagNames) {
+    @Bean
+    @ConditionalOnExpression("#{'${APPLICATION_METRICS_MODE}'.contains('STATSD')}")
+    public MeterRegistry statsdMeterRegistry(final Environment environment) {
+        return CommonMetricsMode.resolve("STATSD").allocateMeterRegistry(environment);
+    }
+
+    @Bean
+    @ConditionalOnExpression("#{'${APPLICATION_METRICS_MODE}'.contains('JMX')}")
+    public MeterRegistry jmxMeterRegistry(final Environment environment) {
+        return CommonMetricsMode.resolve("JMX").allocateMeterRegistry(environment);
+    }
+
+    @Bean
+    public MeterFilter allowTags(final MicrometerProperties micrometerProperties) {
+        final Set<String> allowedTagNames = micrometerProperties.getAllowedTags();
         return new MeterFilter() {
             @Override
             public Meter.Id map(Meter.Id id) {
@@ -107,13 +101,54 @@ public class MicrometerConfig {
         };
     }
 
+    @Bean
+    public MeterFilter reduceTaskTypeTag(MicrometerProperties micrometerProperties) {
+        return MeterFilter.replaceTagValues(
+                "taskType",
+                tagValue -> "SYSTEM",
+                micrometerProperties.getAllowedTaskTypesForMetrics().toArray(String[]::new));
+    }
+
     // Append the metric type to name to satisfy micrometer naming constraints
-    private MeterFilter appendMetricTypeSuffix(String separator) {
+    @Bean
+    public MeterFilter appendMetricTypeSuffix() {
         return new MeterFilter() {
             @Override
             public Meter.Id map(Meter.Id id) {
-                return id.withName(id.getName() + separator + id.getType().name());
+                return id.withName(
+                        id.getName()
+                                + CommonMetricsConstants.Configuration.NAME_SEPARATOR
+                                + id.getType().name());
             }
         };
+    }
+
+    @Bean
+    public MeterFilter denyNotAllowedMetrics(MicrometerProperties micrometerProperties) {
+        return MeterFilter.denyUnless(
+                (id) -> isMeterNameAllowed(id, micrometerProperties.getAllowedMetrics()));
+    }
+
+    private boolean isMeterNameAllowed(Meter.Id id, final Set<String> allowedMetrics) {
+        String prefix = APP_NAME + CommonMetricsConstants.Configuration.NAME_SEPARATOR;
+        return allowedMetrics.stream()
+                .anyMatch(allowedMetric -> id.getName().startsWith(prefix + allowedMetric));
+    }
+
+    @Bean
+    public Registry registry(List<MeterRegistry> micrometerRegistries) {
+        micrometerRegistries.forEach(
+                reg -> {
+                    MicrometerRegistry registry = new MicrometerRegistry(reg);
+                    Spectator.globalRegistry().add(registry);
+                });
+        return Spectator.globalRegistry();
+    }
+
+    @PostConstruct
+    public void init() {
+        final String level =
+                this.env.getRequiredProperty(CommonMetricProperties.RESOURCE_LEAK_DETECTION_LEVEL);
+        ResourceLeakDetector.setLevel(ResourceLeakDetector.Level.valueOf(level.toUpperCase()));
     }
 }

@@ -34,7 +34,4 @@ public class MicrometerProperties {
     @Value(
             "#{'${ALLOWED_METRICS:_deciderQueue,task_queue_wait,task_execution,task_poll_error,task_poll,task_poll_count,task_timeout,task_response_timeout,task_pending_time,task_update_conflict,task_update_error}'.split(',')}")
     private Set<String> allowedMetrics;
-
-    @Value("#{'${APPLICATION_METRICS_MODE}'.split(',')}")
-    private Set<String> configuredMetricModes;
 }
