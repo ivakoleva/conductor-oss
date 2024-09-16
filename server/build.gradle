@@ -94,12 +94,6 @@ dependencies {
 
     runtimeOnly "org.glassfish.jaxb:jaxb-runtime:${revJAXB}"
 
-    runtimeOnly("com.netflix.conductor:conductor-workflow-event-listener:${revConductorCommunity}") {
-        // exclude externally sourced conductor libs to utilize in-house conductor libs
-        exclude group: 'com.netflix.conductor', module: 'conductor-core'
-        exclude group: 'com.netflix.conductor', module: 'conductor-common'
-    }
-
     testImplementation project(':conductor-rest')
     testImplementation project(':conductor-common')
     testImplementation "io.grpc:grpc-testing:${revGrpc}"
